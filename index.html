@@ -91,6 +91,8 @@
     const History = (p) => <LucideIcon name="history" {...p} />;
     const Lock = (p) => <LucideIcon name="lock" {...p} />;
     const Trophy = (p) => <LucideIcon name="trophy" {...p} />;
+    const Rocket = (p) => <LucideIcon name="rocket" {...p} />;
+    const MapPin = (p) => <LucideIcon name="map-pin" {...p} />;
 
     // 自訂指導老師（教師＋黑板）SVG 圖示
     const TeacherIcon = ({ className = 'w-4 h-4' }) => (
@@ -513,6 +515,7 @@
       const [currentUser, setCurrentUser] = useState(null);
       const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
       const [adminPasswordInput, setAdminPasswordInput] = useState('');
+      const [isAdminLoggingIn, setIsAdminLoggingIn] = useState(false);
       const [historyModalTeam, setHistoryModalTeam] = useState(null);
 
       const [competitionYear, setCompetitionYear] = useState('2026');
@@ -789,8 +792,10 @@
 
       const handleAdminLogin = async () => {
         if (!adminPasswordInput) { showToast('請輸入管理者密碼', 'error'); return; }
-        if (gasUrl && gasUrl.startsWith('https://script.google.com/')) {
-          try {
+        if (isAdminLoggingIn) return;
+        setIsAdminLoggingIn(true);
+        try {
+          if (gasUrl && gasUrl.startsWith('https://script.google.com/')) {
             const res = await fetch(gasUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -804,18 +809,20 @@
             } else {
               showToast(json.message || '管理者密碼錯誤', 'error');
             }
-          } catch (err) {
-            console.error(err);
-            showToast('驗證失敗，請確認網路與 GAS 連線', 'error');
-          }
-        } else {
-          if (adminPasswordInput === 'Nccs&2027') {
-            setIsAdminLoggedIn(true);
-            setAdminPasswordInput('');
-            showToast('管理者登入成功！（本地展示模式）');
           } else {
-            showToast('管理者密碼錯誤（區分大小寫）', 'error');
+            if (adminPasswordInput === 'Nccs&2027') {
+              setIsAdminLoggedIn(true);
+              setAdminPasswordInput('');
+              showToast('管理者登入成功！（本地展示模式）');
+            } else {
+              showToast('管理者密碼錯誤（區分大小寫）', 'error');
+            }
           }
+        } catch (err) {
+          console.error(err);
+          showToast('驗證失敗，請確認網路與 GAS 連線', 'error');
+        } finally {
+          setIsAdminLoggingIn(false);
         }
       };
 
@@ -824,6 +831,11 @@
           loadFromGas(gasUrl);
         }
       }, []);
+
+      // 瀏覽器分頁標題隨競賽年份自動同步
+      useEffect(() => {
+        document.title = `${competitionYear} 全國高中職專題競賽 | 國立屏東大學`;
+      }, [competitionYear]);
 
       // 後台修改自動儲存至雲端（Debounce 2 秒）
       useEffect(() => {
@@ -1019,7 +1031,7 @@
           </div>
           <div className="relative z-10 max-w-3xl">
             <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-white/15 backdrop-blur-md border border-white/25 rounded-full text-xs font-semibold mb-4 text-[#E0F7FA] tracking-wider">
-              <Award className="w-3.5 h-3.5 text-[#5CE1F5]" /> NPTU • COLLEGE OF COMPUTER SCIENCE
+              <Rocket className="w-3.5 h-3.5 text-[#5CE1F5]" /> NPTU • COLLEGE OF COMPUTER SCIENCE
             </span>
             <h1 className={`text-3xl sm:text-5xl font-extrabold tracking-tight drop-shadow-md ${showActions ? 'mb-6' : ''}`}>
               全國高中職專題競賽
@@ -1092,13 +1104,15 @@
               </div>
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative z-10">
                 {timelines.map((tl, idx) => {
-                  const isHighlight = idx === 1;
+                  const today = getTodayStr();
+                  const isHighlight = Boolean(tl.startDate && tl.endDate && today >= tl.startDate && today <= tl.endDate);
+                  const isPast = Boolean(tl.endDate && today > tl.endDate);
                   return (
                     <div key={tl.id} style={{ animationDelay: `${0.2 + idx * 0.1}s` }} className="animate-fade-up group flex flex-col items-center md:text-center">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border-4 transition-all duration-300 mb-3 ${
                         isHighlight
                           ? 'bg-[#1BB3C9] text-white border-cyan-100 node-pulse-cyan scale-110'
-                          : idx === 0
+                          : isPast
                           ? 'bg-[#513DB8] text-white border-indigo-100'
                           : 'bg-white text-slate-500 border-slate-200 group-hover:border-[#513DB8]/50 group-hover:text-[#513DB8]'
                       }`}>
@@ -1107,26 +1121,24 @@
                       <div className={`w-full flex-1 flex flex-col justify-between p-4 rounded-xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
                         isHighlight
                           ? 'bg-cyan-50/60 border-[#1BB3C9]/60'
-                          : idx % 2 === 0
-                          ? 'bg-indigo-50/60 border-indigo-200/80 hover:border-[#513DB8]/60'
-                          : 'bg-cyan-50/40 border-cyan-200/80 hover:border-[#1BB3C9]/60'
+                          : 'bg-indigo-50/60 border-indigo-200/80 hover:border-[#513DB8]/60'
                       }`}>
                         <div>
                           <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full mb-2 ${isHighlight ? 'bg-cyan-100 text-[#0E7F91]' : 'bg-indigo-100 text-[#513DB8]'}`}>
                             {tl.startDate} ～ {tl.endDate}
                           </span>
-                          <h3 className="text-sm font-bold text-slate-800 group-hover:text-[#513DB8] transition-colors">{tl.title}</h3>
+                          <h3 className={`text-sm font-bold text-slate-800 transition-colors ${isHighlight ? 'group-hover:text-[#0E7F91]' : 'group-hover:text-[#513DB8]'}`}>{tl.title}</h3>
                           <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{tl.desc}</p>
                         </div>
                         {(tl.targetTab || tl.targetTab2) && (
                           <div className="mt-4 flex flex-col gap-1.5 w-full">
                             {tl.targetTab && (
-                              <button onClick={() => setActiveTab(tl.targetTab)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-[#1BB3C9] hover:bg-[#179EB2] text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
+                              <button onClick={() => setActiveTab(tl.targetTab)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-white border border-[#1BB3C9] text-[#1BB3C9] hover:bg-[#1BB3C9] hover:text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
                                 {{ register: '參賽報名', poster: '海報上傳', attendance: '出席調查', teacher_attendance: '指導老師出席' }[tl.targetTab] || tl.actionLabel || '辦理'} <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             )}
                             {tl.targetTab2 && (
-                              <button onClick={() => setActiveTab(tl.targetTab2)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-[#1BB3C9] hover:bg-[#179EB2] text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
+                              <button onClick={() => setActiveTab(tl.targetTab2)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-white border border-[#1BB3C9] text-[#1BB3C9] hover:bg-[#1BB3C9] hover:text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
                                 {{ register: '參賽報名', poster: '海報上傳', attendance: '出席調查', teacher_attendance: '指導老師出席' }[tl.targetTab2] || '辦理'} <ChevronRight className="w-3.5 h-3.5" />
                               </button>
                             )}
@@ -1262,7 +1274,7 @@
                 <div className="w-8 h-8 flex items-center justify-center rounded-lg text-white transition-colors bg-[#1BB3C9] group-hover:bg-[#5CE1F5] shrink-0">
                   <Trophy className="w-4 h-4" />
                 </div>
-                全國高中職專題競賽
+                {competitionYear} 全國高中職專題競賽
               </div>
               <div className="flex items-center gap-2 ml-auto min-w-0">
                 <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
@@ -1278,7 +1290,30 @@
                   })}
                 </nav>
                 {currentUser && (
-                  <button onClick={() => { setCurrentUser(null); showToast('已登出隊伍帳號'); }} className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-white/30 text-white hover:bg-white/15 rounded-lg shrink-0">
+                  <button
+                    onClick={() => {
+                      setCurrentUser(null);
+                      setEditingTeamId(null);
+                      setRegLoginEmail('');
+                      setRegLoginPassword('');
+                      setLoginEmail('');
+                      setLoginPassword('');
+                      setPosterTopic('');
+                      setPosterSelectedFile(null);
+                      setRegForm({
+                        domainCode: domains[0]?.code || '1',
+                        email: '',
+                        password: '',
+                        phone: '',
+                        sameSchool: true,
+                        teacherSameSchool: true,
+                        members: [{ city: '屏東縣', school: '國立屏東科技大學', name: '' }],
+                        teachers: [{ city: '屏東縣', school: '國立屏東科技大學', name: '', email: '' }],
+                      });
+                      showToast('已登出隊伍帳號');
+                    }}
+                    className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-white/30 text-white hover:bg-white/15 rounded-lg shrink-0"
+                  >
                     <LogOut className="w-3.5 h-3.5" /> 登出
                   </button>
                 )}
@@ -1323,8 +1358,12 @@
                           setEditingTeamId(found.id);
                           setCurrentUser(found.id);
                           setRegForm({
-                            domainCode: found.domainCode, email: found.email, password: found.password, phone: found.phone,
-                            sameSchool: found.sameSchool, teacherSameSchool: true,
+                            domainCode: found.domainCode,
+                            email: found.email,
+                            password: found.password,
+                            phone: found.phone,
+                            sameSchool: found.sameSchool,
+                            teacherSameSchool: true,
                             members: JSON.parse(JSON.stringify(found.members)),
                             teachers: JSON.parse(JSON.stringify(found.teachers)),
                           });
@@ -1334,462 +1373,48 @@
                       >
                         載入資料
                       </button>
-                      <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline ml-1">忘記 E-mail？</button>
-                      <button type="button" onClick={() => handleForgotPassword(regLoginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
                     </div>
-                    {showForgotEmail && (
-                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-200">
-                        <span className="text-slate-600">輸入報名手機號碼查詢帳號：</span>
-                        <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="0912345678" className="px-2.5 py-1 border border-cyan-300 rounded-lg bg-white text-xs w-36" />
-                        <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢並寄送提醒</button>
-                      </div>
-                    )}
                   </div>
                 )}
 
-                {!showRegForm ? (
-                  <div className="p-5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
-                    參賽報名表單目前已截止（或強制關閉），不再開放新隊伍報名。
-                    {attendOpen && '已報名隊伍仍可透過上方登入區或「出席調查」頁面修改資料。'}
+                {!showRegForm && (
+                  <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+                    本屆線上報名已截止（{formSettings.register.deadline}），僅開放已報名隊伍登入修改資料。
                   </div>
-                ) : (
-                <form
-                  onSubmit={async (e) => {
-                    e.preventDefault();
-                    const normalizedEmail = regForm.email.trim().toLowerCase();
-                    if (!normalizedEmail || !regForm.password) { showToast('請填寫代表帳號 E-mail 與密碼', 'error'); return; }
-                    if (!/^09\d{8}$/.test(regForm.phone)) { showToast('請輸入正確的 10 碼手機號碼（例如 0912345678）', 'error'); return; }
-                    if (regForm.members.some(m => !m.name.trim() || !m.school.trim())) { showToast('請完整填寫所有組員的校名與姓名', 'error'); return; }
-
-                    // 檢查指導老師必填（至少 1 位，且姓名、E-mail、縣市與校名皆必填）
-                    if (!regForm.teachers || regForm.teachers.length === 0) {
-                      showToast('請至少填寫 1 位指導老師', 'error');
-                      return;
-                    }
-                    for (let i = 0; i < regForm.teachers.length; i++) {
-                      const tc = regForm.teachers[i];
-                      const tcCity = regForm.teacherSameSchool ? regForm.members[0]?.city : tc.city;
-                      const tcSchool = regForm.teacherSameSchool ? regForm.members[0]?.school : tc.school;
-                      if (!String(tcCity || '').trim() || !String(tcSchool || '').trim()) {
-                        showToast(`請選擇或輸入指導老師 ${i + 1} 的縣市與學校名稱`, 'error');
-                        return;
-                      }
-                      if (!String(tc.name || '').trim()) {
-                        showToast(`請填寫指導老師 ${i + 1} 的姓名`, 'error');
-                        return;
-                      }
-                      if (!String(tc.email || '').trim()) {
-                        showToast(`請填寫指導老師 ${i + 1} 的 E-mail`, 'error');
-                        return;
-                      }
-                    }
-
-                    // 禁止重複 E-mail 報名
-                    const dup = teams.find(t => String(t.email || '').trim().toLowerCase() === normalizedEmail && t.id !== editingTeamId);
-                    if (dup) {
-                      showToast('此E-mail已報名過，請改用其他E-mail進行報名！', 'error');
-                      return;
-                    }
-
-                    if (editingTeamId) {
-                      const orig = teams.find(t => t.id === editingTeamId);
-                      const updated = {
-                        ...orig,
-                        domainCode: regForm.domainCode, email: regForm.email.trim(), password: regForm.password, phone: regForm.phone,
-                        sameSchool: regForm.sameSchool, members: regForm.members, teachers: regForm.teachers.map(tc => regForm.teacherSameSchool ? { ...tc, city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '' } : tc),
-                      };
-                      const res = await upsertTeamToGas(updated, false);
-                      if (!res.ok) { showToast(res.message, 'error'); return; }
-                      setTeams(prev => prev.map(t => t.id === editingTeamId ? res.team : t));
-                      showToast('報名資料已更新並同步至雲端！');
-                      setRegSuccessModal({ isEdit: true, teamNo: res.team.teamNo, email: res.team.email });
-                      setEditingTeamId(null);
-                      return;
-                    }
-                    const newTeamNo = generateTeamNo(regForm.domainCode);
-                    const newTeam = {
-                      id: 'team-' + Date.now(), teamNo: newTeamNo, officialGroupNo: '', domainCode: regForm.domainCode,
-                      email: regForm.email.trim(), password: regForm.password, phone: regForm.phone, sameSchool: regForm.sameSchool,
-                      members: regForm.members, teachers: regForm.teachers.map(tc => regForm.teacherSameSchool ? { ...tc, city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '' } : tc),
-                      topic: '', posterFile: null, posterHistory: [], posterStatus: '未繳交', qualification: '正常',
-                      attendance: { submitted: false, attending: true, meat: 0, veg: 0 },
-                    };
-                    const res = await upsertTeamToGas(newTeam, true);
-                    if (!res.ok) { showToast(res.message, 'error'); return; }
-                    if (!gasUrl) setTeams(prev => [...prev, newTeam]);
-                    logEmail('報名確認信', regForm.email, newTeam.teachers.map(t => t.email).filter(Boolean).join(', '), `【全國高中職專題競賽】報名成功通知（隊伍編號：${res.team.teamNo}）`, `帳號：${regForm.email} / 密碼：${regForm.password}`);
-                    setCurrentUser(res.team.id);
-                    showToast(`報名成功！您的隊伍編號為 ${res.team.teamNo}，已自動寄發確認信。`);
-                    setRegSuccessModal({ isEdit: false, teamNo: res.team.teamNo, email: res.team.email });
-                  }}
-                  className="space-y-6"
-                >
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">競賽領域 *</label>
-                      <select value={regForm.domainCode} onChange={(e) => setRegForm({ ...regForm, domainCode: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
-                        {domains.map(d => <option key={d.code} value={d.code}>({d.code}) {d.name}</option>)}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">代表 E-mail（帳號） *</label>
-                      <input type="email" required value={regForm.email} onChange={(e) => setRegForm({ ...regForm, email: e.target.value })} placeholder="student@example.com" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">設定密碼 *</label>
-                      <input type="password" required value={regForm.password} onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} placeholder="設定登入密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">連絡手機（10碼） *</label>
-                      <input type="tel" required maxLength={10} value={regForm.phone} onChange={(e) => setRegForm({ ...regForm, phone: e.target.value.replace(/\D/g, '') })} placeholder="0912345678" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                    </div>
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-sm font-bold text-[#3D2E8C]">參賽組員（{regForm.members.length}/5）</h3>
-                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                          <input type="checkbox" checked={regForm.sameSchool} onChange={(e) => {
-                            const checked = e.target.checked; const first = regForm.members[0];
-                            setRegForm({ ...regForm, sameSchool: checked, members: checked ? regForm.members.map(m => ({ ...m, city: first.city, school: first.school })) : regForm.members });
-                          }} className="rounded border-slate-300 text-[#513DB8]" /> 本組同校（自動帶入第一位組員校名）
-                        </label>
-                      </div>
-                      {regForm.members.length < 5 && (
-                        <button type="button" onClick={() => {
-                          const first = regForm.members[0];
-                          setRegForm({ ...regForm, members: [...regForm.members, { city: regForm.sameSchool ? first.city : '', school: regForm.sameSchool ? first.school : '', name: '' }] });
-                        }} className="px-3 py-1 text-xs font-semibold bg-indigo-50 text-[#513DB8] border border-indigo-200 rounded-lg hover:bg-indigo-100 flex items-center gap-1">
-                          <Plus className="w-3.5 h-3.5" /> 新增組員
-                        </button>
-                      )}
-                    </div>
-                    {regForm.members.map((m, idx) => (
-                      <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-                        <span className="lg:col-span-1 text-xs font-bold text-[#513DB8]">組員 {idx + 1}</span>
-                        <div className="lg:col-span-7">
-                          <SchoolPicker city={m.city} school={m.school} schools={schools} disabled={regForm.sameSchool && idx > 0}
-                            onCityChange={(val) => { const next = [...regForm.members]; next[idx].city = val; if (regForm.sameSchool && idx === 0) next.forEach((item, i) => { if (i > 0) item.city = val; }); setRegForm({ ...regForm, members: next }); }}
-                            onSchoolChange={(val) => { const next = [...regForm.members]; next[idx].school = val; if (regForm.sameSchool && idx === 0) next.forEach((item, i) => { if (i > 0) item.school = val; }); setRegForm({ ...regForm, members: next }); }}
-                          />
-                        </div>
-                        <div className="lg:col-span-3">
-                          <input type="text" required value={m.name} onChange={(e) => { const next = [...regForm.members]; next[idx].name = e.target.value; setRegForm({ ...regForm, members: next }); }} placeholder="組員姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                        </div>
-                        <div className="lg:col-span-1 flex justify-end">
-                          {idx > 0 && <button type="button" onClick={() => setRegForm({ ...regForm, members: regForm.members.filter((_, i) => i !== idx) })} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-sm font-bold text-[#3D2E8C]">指導老師（{regForm.teachers.length}/3）</h3>
-                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
-                          <input type="checkbox" checked={regForm.teacherSameSchool} onChange={(e) => {
-                            const checked = e.target.checked; const first = regForm.members[0];
-                            setRegForm({ ...regForm, teacherSameSchool: checked, teachers: checked && first ? regForm.teachers.map(tc => ({ ...tc, city: first.city, school: first.school })) : regForm.teachers });
-                          }} className="rounded border-slate-300 text-[#513DB8]" /> 與組員同校（自動帶入第一位組員校名）
-                        </label>
-                      </div>
-                      {regForm.teachers.length < 3 && (
-                        <button type="button" onClick={() => setRegForm({ ...regForm, teachers: [...regForm.teachers, { city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '', name: '', email: '' }] })} className="px-3 py-1 text-xs font-semibold bg-cyan-50 text-[#0E7F91] border border-cyan-200 rounded-lg hover:bg-cyan-100 flex items-center gap-1">
-                          <Plus className="w-3.5 h-3.5" /> 新增指導老師
-                        </button>
-                      )}
-                    </div>
-                    {regForm.teachers.map((tc, idx) => (
-                      <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200 bg-slate-50/50">
-                        <span className="lg:col-span-1 text-xs font-bold text-[#0E7F91]">老師 {idx + 1}</span>
-                        {!regForm.teacherSameSchool && (
-                          <div className="lg:col-span-5">
-                            <SchoolPicker city={tc.city} school={tc.school} schools={schools}
-                              onCityChange={(val) => { const next = [...regForm.teachers]; next[idx].city = val; setRegForm({ ...regForm, teachers: next }); }}
-                              onSchoolChange={(val) => { const next = [...regForm.teachers]; next[idx].school = val; setRegForm({ ...regForm, teachers: next }); }}
-                            />
-                          </div>
-                        )}
-                        <div className={regForm.teacherSameSchool ? 'lg:col-span-4' : 'lg:col-span-2'}>
-                          <input type="text" required value={tc.name} onChange={(e) => { const next = [...regForm.teachers]; next[idx].name = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                        </div>
-                        <div className={regForm.teacherSameSchool ? 'lg:col-span-6' : 'lg:col-span-3'}>
-                          <input type="email" required value={tc.email} onChange={(e) => { const next = [...regForm.teachers]; next[idx].email = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                        </div>
-                        <div className="lg:col-span-1 flex justify-end">
-                          {idx > 0 && <button type="button" onClick={() => setRegForm({ ...regForm, teachers: regForm.teachers.filter((_, i) => i !== idx) })} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="flex justify-end gap-2">
-                    {editingTeamId && <button type="button" onClick={() => setEditingTeamId(null)} className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">取消修改</button>}
-                    <button type="submit" className="btn-shine px-6 py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl shadow-md flex items-center gap-2">
-                      {editingTeamId ? <Save className="w-4 h-4" /> : <Send className="w-4 h-4" />} {editingTeamId ? '儲存報名修改' : '送出報名'}
-                    </button>
-                  </div>
-                </form>
                 )}
               </div>
               );
             })()}
 
-            {activeTab === 'poster' && (() => {
-              const team = teams.find(t => t.id === currentUser);
-              const posterSetting = formSettings.poster;
-              const posterClosed = isFormClosed('poster');
-              return (
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#1BB3C9] space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><Upload className="w-5 h-5 text-[#EB6B24]" /> 海報上傳</h2>
-                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
-                      截止日期：{posterSetting.deadline} {posterClosed ? '（已截止／關閉）' : '（截止前可重複上傳）'}
-                    </span>
-                  </div>
-                  {posterClosed ? (
-                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">海報上傳表單目前已截止（或強制關閉），無法再上傳或覆蓋檔案。</div>
-                  ) : !team ? (
-                    <div className="max-w-md p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                      <p className="text-sm text-slate-600">請先使用報名帳號與密碼登入</p>
-                      <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="代表 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                      <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                      <button type="button" onClick={() => {
-                        const found = teams.find(t => t.email === loginEmail && t.password === loginPassword);
-                        if (found) { setCurrentUser(found.id); setPosterTopic(found.topic || ''); showToast(`歡迎回來，隊伍編號 ${found.teamNo}`); }
-                        else showToast('帳號或密碼錯誤', 'error');
-                      }} className="w-full py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-semibold rounded-lg text-sm flex items-center justify-center gap-1.5"><LogIn className="w-4 h-4" /> 登入</button>
-                      <div className="flex items-center justify-between text-xs pt-1">
-                        <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline">忘記 E-mail？</button>
-                        <button type="button" onClick={() => handleForgotPassword(loginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
-                      </div>
-                      {showForgotEmail && (
-                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
-                          <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="輸入報名手機號碼" className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
-                          <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1.5 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢</button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 text-sm flex flex-wrap justify-between gap-2">
-                        <div><span className="font-bold text-[#3D2E8C]">隊伍編號：{team.teamNo}</span><span className="ml-3 text-slate-600">組員：{team.members.map(m => m.name).join('、')}</span></div>
-                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-indigo-200 text-[#513DB8]">目前狀態：{team.posterStatus}</span>
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">專題題目（必填） *</label>
-                        <input type="text" value={posterTopic} onChange={(e) => setPosterTopic(e.target.value)} placeholder="請輸入完整專題題目" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">選擇海報檔案（PDF / PNG / JPG，重複上傳將自動刪除舊檔並保留最新檔）</label>
-                        <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => setPosterSelectedFile(e.target.files?.[0] || null)} className="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-[#0E7F91] hover:file:bg-cyan-100" />
-                      </div>
-                      {team.posterFile && <p className="text-xs text-slate-500">目前已上傳：<span className="font-semibold text-slate-700">{team.posterFile.name}</span>（{team.posterFile.uploadedAt}）</p>}
-                      {team.posterHistory && team.posterHistory.length > 0 && (
-                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-                          <div className="text-xs font-bold text-[#3D2E8C] flex items-center gap-1.5"><History className="w-3.5 h-3.5 text-[#1BB3C9]" /> 上傳歷程記錄（雲端僅保留最新檔案）</div>
-                          <ul className="text-xs text-slate-600 space-y-1">
-                            {team.posterHistory.map((h, i) => (
-                              <li key={i} className="flex justify-between gap-2"><span>{h.name}</span><span className="text-slate-400 font-mono">{h.uploadedAt}</span></li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      <button type="button" onClick={async () => {
-                        if (!posterTopic.trim()) { showToast('請先填寫專題題目', 'error'); return; }
-                        const ext = posterSelectedFile?.name?.split('.').pop() || 'pdf';
-                        const autoName = `${team.officialGroupNo || team.teamNo}_${posterTopic.trim()}.${ext}`;
-                        const nowStr = new Date().toLocaleString('zh-TW');
-                        let uploadedFileId = team.posterFile?.fileId || '';
-                        if (gasUrl && posterSelectedFile) {
-                          try {
-                            const base64 = await fileToBase64(posterSelectedFile);
-                            const res = await fetch(gasUrl, {
-                              method: 'POST',
-                              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                              body: JSON.stringify({
-                                action: 'uploadPoster',
-                                domainCode: team.domainCode,
-                                domainName: getDomainName(team.domainCode),
-                                fileName: autoName,
-                                mimeType: posterSelectedFile.type || 'application/pdf',
-                                base64,
-                                oldFileId: team.posterFile?.fileId || '',
-                              }),
-                            });
-                            const json = await res.json();
-                            if (json.status === 'ok' && json.file?.id) uploadedFileId = json.file.id;
-                          } catch (err) {
-                            console.error(err);
-                            showToast('雲端上傳海報失敗，請稍後再試', 'error');
-                            return;
-                          }
-                        }
-                        const updatedTeam = {
-                          ...team,
-                          topic: posterTopic.trim(),
-                          posterFile: { name: autoName, fileId: uploadedFileId, size: posterSelectedFile ? `${(posterSelectedFile.size / 1024 / 1024).toFixed(2)} MB` : '1.5 MB', uploadedAt: nowStr },
-                          posterHistory: [...(team.posterHistory || []), { name: autoName, uploadedAt: nowStr }],
-                          posterStatus: '待審核',
-                        };
-                        await upsertTeamToGas(updatedTeam, false);
-                        setTeams(prev => prev.map(t => t.id === team.id ? updatedTeam : t));
-                        showToast(`海報上傳成功！已自動命名為：${autoName}`);
-                      }} className="btn-shine px-6 py-2.5 bg-[#EB6B24] hover:bg-[#d95e1a] text-white font-bold rounded-xl shadow-md flex items-center gap-2 text-sm"><Upload className="w-4 h-4" /> 確認上傳（覆蓋舊檔）</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {activeTab === 'attendance' && (() => {
-              const team = teams.find(t => t.id === currentUser);
-              const attendSetting = formSettings.attendance;
-              const isClosed = isFormClosed('attendance');
-              return (
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><ClipboardList className="w-5 h-5 text-[#1BB3C9]" /> 出席調查</h2>
-                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
-                      截止日期：{attendSetting.deadline} {isClosed ? '（已截止／關閉）' : '（截止前可重複填答）'}
-                    </span>
-                  </div>
-                  {isClosed ? (
-                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">出席調查表單目前已截止（或強制關閉），無法再填寫或修改。</div>
-                  ) : !team ? (
-                    <div className="max-w-md p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-                      <p className="text-sm text-slate-600">請登入以回報決賽出席狀況及中餐（葷／素）數量</p>
-                      <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="代表 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                      <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
-                      <button type="button" onClick={() => {
-                        const found = teams.find(t => t.email === loginEmail && t.password === loginPassword);
-                        if (found) { setCurrentUser(found.id); showToast(`已登入隊伍 ${found.teamNo}`); }
-                        else showToast('帳號或密碼錯誤', 'error');
-                      }} className="w-full py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-semibold rounded-lg text-sm flex items-center justify-center gap-1.5"><LogIn className="w-4 h-4" /> 登入</button>
-                      <div className="flex items-center justify-between text-xs pt-1">
-                        <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline">忘記 E-mail？</button>
-                        <button type="button" onClick={() => handleForgotPassword(loginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
-                      </div>
-                      {showForgotEmail && (
-                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
-                          <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="輸入報名手機號碼" className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
-                          <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1.5 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢</button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm flex flex-wrap items-center justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="font-bold text-[#3D2E8C]">隊伍編號：{team.teamNo}（共 {team.members.length} 位組員）</div>
-                          <div>組員：{team.members.map(m => `${m.name}(${m.school})`).join('、')}</div>
-                          <div>指導老師：{team.teachers.map(tc => tc.name).join('、')}</div>
-                        </div>
-                        <button type="button" onClick={() => {
-                          setEditingTeamId(team.id);
-                          setRegForm({ domainCode: team.domainCode, email: team.email, password: team.password, phone: team.phone, sameSchool: team.sameSchool, teacherSameSchool: true, members: JSON.parse(JSON.stringify(team.members)), teachers: JSON.parse(JSON.stringify(team.teachers)) });
-                          setActiveTab('register');
-                          showToast('已載入報名資料，修改儲存後將覆蓋舊資料');
-                        }} className="px-3.5 py-2 rounded-lg bg-white border border-[#513DB8]/40 text-[#513DB8] hover:bg-[#513DB8] hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors shrink-0">
-                          <Edit3 className="w-3.5 h-3.5" /> 修改報名資料（覆蓋舊資料）
-                        </button>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">是否出席決賽</label>
-                          <select value={team.attendance.attending ? 'yes' : 'no'} onChange={(e) => {
-                            const attending = e.target.value === 'yes';
-                            setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, attending, meat: attending ? t.attendance.meat : 0, veg: attending ? t.attendance.veg : 0 } } : t));
-                          }} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
-                            <option value="yes">出席</option><option value="no">不出席</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">中餐（葷）</label>
-                          <input type="number" min={0} disabled={!team.attendance.attending} value={team.attendance.attending ? team.attendance.meat : 0} onChange={(e) => setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, meat: Math.max(0, parseInt(e.target.value || '0', 10)) } } : t))} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-200 disabled:text-slate-400" />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold text-slate-700 mb-1">中餐（素）</label>
-                          <input type="number" min={0} disabled={!team.attendance.attending} value={team.attendance.attending ? team.attendance.veg : 0} onChange={(e) => setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, veg: Math.max(0, parseInt(e.target.value || '0', 10)) } } : t))} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-200 disabled:text-slate-400" />
-                        </div>
-                      </div>
-                      {team.attendance.attending && (team.attendance.meat + team.attendance.veg > team.members.length) && (
-                        <div className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
-                          ⚠ 葷食（{team.attendance.meat}）＋ 素食（{team.attendance.veg}）＝ {team.attendance.meat + team.attendance.veg}，已超過組員人數上限（{team.members.length} 人），無法送出！
-                        </div>
-                      )}
-                      <button type="button" disabled={team.attendance.attending && (team.attendance.meat + team.attendance.veg > team.members.length)} onClick={async () => {
-                        const updatedTeam = { ...team, attendance: { ...team.attendance, submitted: true } };
-                        await upsertTeamToGas(updatedTeam, false);
-                        setTeams(prev => prev.map(t => t.id === team.id ? updatedTeam : t));
-                        showToast('出席調查已儲存並同步至雲端！');
-                      }} className="btn-shine px-6 py-2.5 bg-[#1BB3C9] hover:bg-[#179EB2] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md text-sm flex items-center gap-2"><Save className="w-4 h-4" /> 儲存出席調查（覆蓋舊資料）</button>
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-            {activeTab === 'teacher_attendance' && (() => {
-              const taSetting = formSettings.teacher_attendance;
-              const taClosed = isFormClosed('teacher_attendance');
-              return (
-                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#1BB3C9] space-y-5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><TeacherIcon className="w-5 h-5 text-[#513DB8]" /> 指導老師出席調查</h2>
-                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
-                      截止日期：{taSetting.deadline}{taClosed ? '（已截止／關閉）' : ''}
-                    </span>
-                  </div>
-                  {taClosed ? (
-                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">指導老師出席調查目前已截止（或強制關閉），無法再填寫。</div>
-                  ) : (
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!taForm.school.trim() || !taForm.name.trim() || !taForm.email.trim()) { showToast('請完整填寫學校、姓名與 E-mail', 'error'); return; }
-                    setTeacherAttendances(prev => [{ id: 'ta-' + Date.now(), school: taForm.school, name: taForm.name, email: taForm.email, meal: taForm.meal, createdAt: new Date().toLocaleString('zh-TW') }, ...prev]);
-                    showToast('指導老師出席調查已送出，感謝您的填寫！');
-                    setTaForm({ ...taForm, name: '', email: '' });
-                  }} className="space-y-4 max-w-2xl">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">服務學校 *</label>
-                      <SchoolPicker city={taForm.city} school={taForm.school} schools={schools} onCityChange={(val) => setTaForm({ ...taForm, city: val })} onSchoolChange={(val) => setTaForm({ ...taForm, school: val })} />
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                      <div><label className="block text-xs font-bold text-slate-700 mb-1">姓名 *</label><input type="text" required value={taForm.name} onChange={(e) => setTaForm({ ...taForm, name: e.target.value })} placeholder="指導老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
-                      <div><label className="block text-xs font-bold text-slate-700 mb-1">E-mail *</label><input type="email" required value={taForm.email} onChange={(e) => setTaForm({ ...taForm, email: e.target.value })} placeholder="teacher@example.com" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
-                      <div>
-                        <label className="block text-xs font-bold text-slate-700 mb-1">中餐便當 *</label>
-                        <select value={taForm.meal} onChange={(e) => setTaForm({ ...taForm, meal: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
-                          <option value="葷食">葷食</option><option value="素食">素食</option><option value="不用餐">不用餐</option>
-                        </select>
-                      </div>
-                    </div>
-                    <button type="submit" className="btn-shine px-6 py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl shadow-md text-sm flex items-center gap-2"><Send className="w-4 h-4" /> 送出調查</button>
-                  </form>
-                  )}
-                </div>
-              );
-            })()}
-
             {activeTab === 'admin' && !isAdminLoggedIn && (
-              <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] max-w-md mx-auto space-y-4">
-                <div className="flex items-center gap-2 text-[#3D2E8C] font-bold text-lg">
-                  <Lock className="w-5 h-5 text-[#513DB8]" /> 後台管理者登入
-                </div>
-                <p className="text-xs text-slate-500">請輸入管理者密碼（區分大小寫）以存取競賽管理中心。</p>
+              <div className="max-w-md mx-auto bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] space-y-4">
+                <h2 className="text-lg font-bold text-[#3D2E8C] flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-[#1BB3C9]" /> 管理者後台登入
+                </h2>
                 <input
                   type="password"
                   value={adminPasswordInput}
                   onChange={(e) => setAdminPasswordInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleAdminLogin(); }}
                   placeholder="請輸入管理者密碼"
-                  className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg"
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white"
                 />
-                <button type="button" onClick={handleAdminLogin} className="w-full py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl text-sm flex items-center justify-center gap-1.5">
-                  <LogIn className="w-4 h-4" /> 驗證並登入後台
+                <button
+                  type="button"
+                  disabled={isAdminLoggingIn}
+                  onClick={handleAdminLogin}
+                  className="w-full py-2.5 bg-[#513DB8] hover:bg-[#432EA8] disabled:bg-[#513DB8]/70 disabled:cursor-wait text-white font-bold rounded-xl text-sm flex items-center justify-center gap-2 transition-all"
+                >
+                  {isAdminLoggingIn ? (
+                    <>
+                      <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                      驗證中...
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-4 h-4" /> 驗證並登入後台
+                    </>
+                  )}
                 </button>
               </div>
             )}
@@ -2460,6 +2085,25 @@
               </div>
             )}
           </main>
+
+          {/* 頁尾版權聲明（年份隨競賽年份同步） */}
+          <footer className="max-w-7xl mx-auto px-4 pt-6 pb-8 text-center text-xs text-slate-600 space-y-1.5 border-t border-slate-200/70 mt-8">
+            <p className="font-semibold text-slate-700">
+              © {competitionYear} College of Computer Science, NPTU. All Rights Reserved.
+            </p>
+            <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-slate-500">
+              <span className="inline-flex items-center gap-1">
+                <MapPin className="w-3.5 h-3.5 text-[#1BB3C9]" /> 900392 屏東市民生東路51號
+              </span>
+              <span className="hidden sm:inline text-slate-300">｜</span>
+              <a
+                href="mailto:ccs.nptu@gmail.com"
+                className="inline-flex items-center gap-1 hover:text-[#513DB8] transition-colors"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#1BB3C9]" /> ccs.nptu@gmail.com
+              </a>
+            </p>
+          </footer>
         </div>
       );
     }
