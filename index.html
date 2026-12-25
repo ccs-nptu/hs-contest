@@ -1,0 +1,2263 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>全國高中職專題競賽 | 國立屏東大學</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Inter 字型 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- 載入 React 18 與 Babel Standalone（支援於瀏覽器直接執行 JSX） -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- 載入 Lucide 圖示庫（UMD 版本） -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-[#ECEFFA] via-[#F4F6FD] to-[#E6F6FA] min-h-screen">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useRef } = React;
+
+    // 簡易 Lucide 圖示轉換元件
+    function LucideIcon({ name, className = 'w-4 h-4' }) {
+      const iconRef = useRef(null);
+      useEffect(() => {
+        if (iconRef.current && window.lucide) {
+          iconRef.current.innerHTML = '';
+          const i = document.createElement('i');
+          i.setAttribute('data-lucide', name);
+          i.className = className;
+          iconRef.current.appendChild(i);
+          window.lucide.createIcons({ root: iconRef.current });
+        }
+      }, [name, className]);
+      return <span ref={iconRef} className="inline-flex items-center justify-center shrink-0" />;
+    }
+
+    const Calendar = (p) => <LucideIcon name="calendar" {...p} />;
+    const Upload = (p) => <LucideIcon name="upload" {...p} />;
+    const CheckSquare = (p) => <LucideIcon name="check-square" {...p} />;
+    const Mail = (p) => <LucideIcon name="mail" {...p} />;
+    const FileSpreadsheet = (p) => <LucideIcon name="file-spreadsheet" {...p} />;
+    const Download = (p) => <LucideIcon name="download" {...p} />;
+    const Settings = (p) => <LucideIcon name="settings" {...p} />;
+    const LogIn = (p) => <LucideIcon name="log-in" {...p} />;
+    const LogOut = (p) => <LucideIcon name="log-out" {...p} />;
+    const Plus = (p) => <LucideIcon name="plus" {...p} />;
+    const Trash2 = (p) => <LucideIcon name="trash-2" {...p} />;
+    const Edit3 = (p) => <LucideIcon name="edit-3" {...p} />;
+    const Save = (p) => <LucideIcon name="save" {...p} />;
+    const Send = (p) => <LucideIcon name="send" {...p} />;
+    const AlertCircle = (p) => <LucideIcon name="alert-circle" {...p} />;
+    const CheckCircle = (p) => <LucideIcon name="check-circle" {...p} />;
+    const FileText = (p) => <LucideIcon name="file-text" {...p} />;
+    const Bold = (p) => <LucideIcon name="bold" {...p} />;
+    const List = (p) => <LucideIcon name="list" {...p} />;
+    const ListOrdered = (p) => <LucideIcon name="list-ordered" {...p} />;
+    const Paperclip = (p) => <LucideIcon name="paperclip" {...p} />;
+    const ArrowRightLeft = (p) => <LucideIcon name="arrow-right-left" {...p} />;
+    const ChevronRight = (p) => <LucideIcon name="chevron-right" {...p} />;
+    const X = (p) => <LucideIcon name="x" {...p} />;
+    const Award = (p) => <LucideIcon name="award" {...p} />;
+    const Building2 = (p) => <LucideIcon name="building-2" {...p} />;
+    const Home = (p) => <LucideIcon name="home" {...p} />;
+    const UserPlus = (p) => <LucideIcon name="user-plus" {...p} />;
+    const Cpu = (p) => <LucideIcon name="cpu" {...p} />;
+    const ClipboardList = (p) => <LucideIcon name="clipboard-list" {...p} />;
+    const Utensils = (p) => <LucideIcon name="utensils" {...p} />;
+    const FolderOpen = (p) => <LucideIcon name="folder-open" {...p} />;
+    const ArrowUp = (p) => <LucideIcon name="arrow-up" {...p} />;
+    const ArrowDown = (p) => <LucideIcon name="arrow-down" {...p} />;
+    const LinkIcon = (p) => <LucideIcon name="link" {...p} />;
+    const History = (p) => <LucideIcon name="history" {...p} />;
+    const Lock = (p) => <LucideIcon name="lock" {...p} />;
+
+    // 自訂指導老師（教師＋黑板）SVG 圖示
+    const TeacherIcon = ({ className = 'w-4 h-4' }) => (
+      <svg
+        viewBox="0.5 2.5 23 19"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className={className}
+        aria-hidden="true"
+      >
+        <path d="M9 4h12a1.5 1.5 0 0 1 1.5 1.5v8.5A1.5 1.5 0 0 1 21 15.5h-6.5" />
+        <path d="M14.5 13h3.5" />
+        <circle cx="6.5" cy="9.5" r="3.2" fill="currentColor" stroke="none" />
+        <path d="M1.2 20.5a5.3 5.3 0 0 1 10.6 0z" fill="currentColor" stroke="none" />
+      </svg>
+    );
+
+    // ==========================================
+    // 預設種子資料與常數定義
+    // ==========================================
+    const CITY_REGION_ORDER = [
+      { name: '屏東縣', region: '南', weight: 1 },
+      { name: '高雄市', region: '南', weight: 2 },
+      { name: '臺南市', region: '南', weight: 3 },
+      { name: '嘉義縣', region: '南', weight: 4 },
+      { name: '嘉義市', region: '南', weight: 5 },
+      { name: '澎湖縣', region: '南', weight: 6 },
+      { name: '雲林縣', region: '中', weight: 11 },
+      { name: '彰化縣', region: '中', weight: 12 },
+      { name: '南投縣', region: '中', weight: 13 },
+      { name: '臺中市', region: '中', weight: 14 },
+      { name: '苗栗縣', region: '中', weight: 15 },
+      { name: '臺東縣', region: '東', weight: 21 },
+      { name: '花蓮縣', region: '東', weight: 22 },
+      { name: '宜蘭縣', region: '東', weight: 23 },
+      { name: '新竹縣', region: '北', weight: 31 },
+      { name: '新竹市', region: '北', weight: 32 },
+      { name: '桃園市', region: '北', weight: 33 },
+      { name: '新北市', region: '北', weight: 34 },
+      { name: '臺北市', region: '北', weight: 35 },
+      { name: '基隆市', region: '北', weight: 36 },
+      { name: '金門縣', region: '離島', weight: 41 },
+      { name: '連江縣', region: '離島', weight: 42 },
+    ];
+
+    const getCityWeight = (cityName) => {
+      const found = CITY_REGION_ORDER.find(c => c.name === cityName || c.name.replace('臺', '台') === (cityName || '').replace('臺', '台'));
+      return found ? found.weight : 99;
+    };
+
+    const INITIAL_SCHOOLS = [
+      { city: '屏東縣', name: '國立屏東科技大學', shortName: '屏科大' },
+      { city: '屏東縣', name: '國立屏東大學', shortName: '屏大' },
+      { city: '高雄市', name: '國立高雄科技大學', shortName: '高科大' },
+      { city: '高雄市', name: '國立中山大學', shortName: '中山' },
+      { city: '高雄市', name: '樹德科技大學', shortName: '樹德' },
+      { city: '臺南市', name: '國立成功大學', shortName: '成大' },
+      { city: '臺南市', name: '南臺科技大學', shortName: '南臺' },
+      { city: '臺中市', name: '國立中興大學', shortName: '中興' },
+      { city: '臺中市', name: '逢甲大學', shortName: '逢甲' },
+      { city: '臺東縣', name: '國立臺東大學', shortName: '東大' },
+      { city: '花蓮縣', name: '國立東華大學', shortName: '東華' },
+      { city: '臺北市', name: '國立臺灣大學', shortName: '臺大' },
+      { city: '臺北市', name: '國立臺灣科技大學', shortName: '臺科大' },
+      { city: '新北市', name: '淡江大學', shortName: '淡江' },
+      { city: '桃園市', name: '國立中央大學', shortName: '中央' },
+    ];
+
+    const INITIAL_DOMAINS = [
+      { code: '1', name: '資訊科技相關領域', groupCode: 'A', split: false },
+      { code: '2', name: '商業行銷相關領域', groupCode: 'B', split: false },
+      { code: '3', name: '電子機械相關領域', groupCode: 'C', split: false },
+    ];
+
+    const INITIAL_TIMELINES = [
+      {
+        id: 'tl-1',
+        title: '第一階段：線上報名與資料修改',
+        startDate: '2026-11-01',
+        endDate: '2026-12-31',
+        desc: '完成隊伍註冊、填寫組員與指導老師資料，截止前皆可登入修改。',
+        actionLabel: '前往報名',
+        targetTab: 'register',
+        targetTab2: '',
+      },
+      {
+        id: 'tl-2',
+        title: '第二階段：專題海報上傳',
+        startDate: '2026-11-01',
+        endDate: '2027-01-15',
+        desc: '只要完成報名即可開始上傳海報，重複上傳將自動覆蓋並保留最新檔案。',
+        actionLabel: '上傳海報',
+        targetTab: 'poster',
+        targetTab2: '',
+      },
+      {
+        id: 'tl-3',
+        title: '第三階段：參賽出席與便當調查',
+        startDate: '2027-01-16',
+        endDate: '2027-01-25',
+        desc: '開放各隊伍回報決賽出席狀況及組員中餐葷素數量。',
+        actionLabel: '出席調查',
+        targetTab: 'attendance',
+        targetTab2: 'teacher_attendance',
+      },
+      {
+        id: 'tl-4',
+        title: '第四階段：決賽與頒獎典禮',
+        startDate: '2027-02-05',
+        endDate: '2027-02-05',
+        desc: '請各參賽隊伍與指導老師準時報到，現場進行海報展示與評審。',
+        actionLabel: '',
+        targetTab: '',
+        targetTab2: '',
+      },
+    ];
+
+    const INITIAL_DOWNLOADS = [
+      { id: 'dl-1', title: '競賽簡章與實施辦法.pdf', url: '#', updatedAt: '2026-11-01', driveFolder: 'https://drive.google.com/drive/folders/info-docs' },
+      { id: 'dl-2', title: '專題海報公版格式範本.pptx', url: '#', updatedAt: '2026-11-01', driveFolder: 'https://drive.google.com/drive/folders/info-docs' },
+      { id: 'dl-3', title: '決賽交通與報到須知.pdf', url: '#', updatedAt: '2026-11-05', driveFolder: 'https://drive.google.com/drive/folders/info-docs' },
+    ];
+
+    const INITIAL_TEAMS = [
+      {
+        id: 'team-1',
+        teamNo: '101',
+        officialGroupNo: '',
+        domainCode: '1',
+        email: 'student1@example.com',
+        password: 'password123',
+        phone: '0912345678',
+        sameSchool: true,
+        members: [
+          { city: '屏東縣', school: '國立屏東科技大學', name: '王小明' },
+          { city: '屏東縣', school: '國立屏東科技大學', name: '陳大華' },
+        ],
+        teachers: [
+          { city: '屏東縣', school: '國立屏東科技大學', name: '林教授', email: 'lin@example.com' },
+        ],
+        topic: '基於深度學習之智慧農業病蟲害辨識系統',
+        posterFile: { name: '101_基於深度學習之智慧農業病蟲害辨識系統.pdf', size: '2.4 MB', uploadedAt: '2026-12-10 14:20' },
+        posterHistory: [
+          { name: '101_智慧農業病蟲害辨識_v1.pdf', uploadedAt: '2026-12-08 10:15' },
+          { name: '101_基於深度學習之智慧農業病蟲害辨識系統.pdf', uploadedAt: '2026-12-10 14:20' },
+        ],
+        posterStatus: '格式正確',
+        qualification: '正常',
+        attendance: { submitted: true, attending: true, meat: 2, veg: 0 },
+      },
+      {
+        id: 'team-2',
+        teamNo: '201',
+        officialGroupNo: '',
+        domainCode: '2',
+        email: 'biz1@example.com',
+        password: 'password123',
+        phone: '0923456789',
+        sameSchool: true,
+        members: [
+          { city: '高雄市', school: '國立高雄科技大學', name: '張美玲' },
+          { city: '高雄市', school: '國立高雄科技大學', name: '李志豪' },
+          { city: '高雄市', school: '國立高雄科技大學', name: '黃雅婷' },
+        ],
+        teachers: [
+          { city: '高雄市', school: '國立高雄科技大學', name: '周老師', email: 'chou@example.com' },
+        ],
+        topic: 'Z世代永續消費行為與品牌忠誠度分析',
+        posterFile: null,
+        posterHistory: [],
+        posterStatus: '未繳交',
+        qualification: '正常',
+        attendance: { submitted: false, attending: true, meat: 0, veg: 0 },
+      },
+      {
+        id: 'team-3',
+        teamNo: '202',
+        officialGroupNo: '',
+        domainCode: '2',
+        email: 'biz2@example.com',
+        password: 'password123',
+        phone: '0934567890',
+        sameSchool: true,
+        members: [
+          { city: '臺北市', school: '國立臺灣大學', name: '吳承恩' },
+        ],
+        teachers: [
+          { city: '臺北市', school: '國立臺灣大學', name: '周老師', email: 'chou@example.com' },
+        ],
+        topic: '跨平台短影音行銷策略對轉換率之影響',
+        posterFile: { name: '202_跨平台短影音行銷策略對轉換率之影響.pdf', size: '3.1 MB', uploadedAt: '2026-12-15 09:30' },
+        posterHistory: [
+          { name: '202_跨平台短影音行銷策略對轉換率之影響.pdf', uploadedAt: '2026-12-15 09:30' },
+        ],
+        posterStatus: '格式錯誤',
+        qualification: '正常',
+        attendance: { submitted: false, attending: false, meat: 0, veg: 0 },
+      },
+      {
+        id: 'team-4',
+        teamNo: '102',
+        officialGroupNo: '',
+        domainCode: '1',
+        email: 'tech2@example.com',
+        password: 'password123',
+        phone: '0955111222',
+        sameSchool: false,
+        members: [
+          { city: '臺中市', school: '國立中興大學', name: '鄭宇軒' },
+          { city: '花蓮縣', school: '國立東華大學', name: '蔡佳穎' },
+        ],
+        teachers: [
+          { city: '臺中市', school: '國立中興大學', name: '郭教授', email: 'kuo@example.com' },
+        ],
+        topic: '結合邊緣運算之低功耗智慧交通號誌控制',
+        posterFile: { name: '102_結合邊緣運算之低功耗智慧交通號誌控制.pdf', size: '1.8 MB', uploadedAt: '2026-12-18 16:45' },
+        posterHistory: [
+          { name: '102_結合邊緣運算之低功耗智慧交通號誌控制.pdf', uploadedAt: '2026-12-18 16:45' },
+        ],
+        posterStatus: '格式正確',
+        qualification: '正常',
+        attendance: { submitted: true, attending: true, meat: 1, veg: 1 },
+      },
+    ];
+
+    const INITIAL_TEACHER_ATTENDANCE = [
+      { id: 'ta-1', school: '國立屏東科技大學', name: '林教授', email: 'lin@example.com', meal: '葷食', createdAt: '2026-12-12 10:00' },
+      { id: 'ta-2', school: '國立中興大學', name: '郭教授', email: 'kuo@example.com', meal: '素食', createdAt: '2026-12-19 15:20' },
+    ];
+
+    const loadExternalScript = (src) => {
+      return new Promise((resolve, reject) => {
+        if (document.querySelector(`script[src="${src}"]`)) return resolve();
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    };
+
+    const fileToBase64 = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        resolve(result.includes(',') ? result.split(',')[1] : result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    const DEFAULT_MAIL_TEMPLATES = {
+      poster_reminder: {
+        subject: '【重要提醒】全國高中職專題競賽海報上傳提醒',
+        body: '<p>親愛的 <strong>{{學生組員}}</strong>（隊伍編號：{{組別編號}}）您好：</p><p><strong>一、</strong>本屆專題海報上傳將於 <span style="background-color:#fef08a;padding:1px 4px;border-radius:3px;font-weight:bold;color:#854d0e;">{{截止日期}}</span> 截止。</p><p style="margin:2px 0 2px 24px;">1. 請登入系統確認專題題目（{{專題題目}}）並上傳最新檔案（支援 PDF、PNG、JPG）。</p>',
+        toRole: 'student',
+        ccRole: 'teacher',
+      },
+      attend_reminder: {
+        subject: '【出席調查】請完成全國高中職專題競賽決賽出席與中餐回報',
+        body: '<p>親愛的 <strong>{{學生組員}}</strong> 與 <strong>{{指導老師}}</strong> 您好：</p><p><strong>一、</strong>恭喜貴隊（{{組別編號}}）進入決賽，請於 <strong>{{截止日期}}</strong> 前完成出席調查與中餐葷素登記。</p><p style="margin:2px 0 2px 24px;">1. 截止前皆可重複填答，系統將自動覆蓋舊有資料。</p>',
+        toRole: 'student',
+        ccRole: 'teacher',
+      },
+      attend_final: {
+        subject: '【最後提醒】決賽出席調查將於 3 天後截止，請儘速填寫',
+        body: '<p>親愛的 <strong>{{學生組員}}</strong> 您好：</p><p><strong>一、</strong>系統檢核貴隊（{{組別編號}}）尚未完成出席調查，距離截止日（{{截止日期}}）僅剩 3 天。</p><p style="margin:2px 0 2px 24px;">1. 若無法出席亦請於系統中勾選「不出席」以便統計便當數量。</p>',
+        toRole: 'student',
+        ccRole: 'teacher',
+      },
+      disqualified: {
+        subject: '【資格通知】貴隊未完成海報繳交或格式不符，失去參賽資格',
+        body: '<p>親愛的 <strong>{{學生組員}}</strong> 與 <strong>{{指導老師}}</strong> 您好：</p><p><strong>一、</strong>經檢核作業確認，貴隊（{{組別編號}}／{{專題題目}}）因逾期未繳交海報或格式錯誤未修正，依據競賽辦法取消決賽資格。</p>',
+        toRole: 'student',
+        ccRole: 'teacher',
+      },
+      manual: {
+        subject: '【大會公告】全國高中職專題競賽重要通知',
+        body: '<p>親愛的 <strong>{{學生組員}}</strong>（{{組別編號}}）您好：</p><p><strong>一、</strong>請查閱附件說明與大會最新公告事項。</p>',
+        toRole: 'student',
+        ccRole: 'teacher',
+      },
+    };
+
+    function SchoolPicker({ city, school, schools, disabled = false, onCityChange, onSchoolChange }) {
+      const cities = [...new Set(CITY_REGION_ORDER.map(c => c.name))];
+      const filteredSchools = schools.filter(s => !city || s.city === city);
+      const [manualMode, setManualMode] = useState(false);
+
+      return (
+        <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+          <div className="sm:col-span-4">
+            <select
+              value={city}
+              disabled={disabled}
+              onChange={(e) => {
+                const nextCity = e.target.value;
+                onCityChange(nextCity);
+                const firstMatch = schools.find(s => s.city === nextCity);
+                if (firstMatch && !manualMode) {
+                  onSchoolChange(firstMatch.name);
+                }
+              }}
+              className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-200 disabled:text-slate-500"
+            >
+              <option value="">選擇縣市</option>
+              {cities.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sm:col-span-6">
+            {manualMode ? (
+              <input
+                type="text"
+                value={school}
+                disabled={disabled}
+                onChange={(e) => onSchoolChange(e.target.value)}
+                placeholder="手動輸入學校全名"
+                className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-200"
+              />
+            ) : (
+              <select
+                value={school}
+                disabled={disabled}
+                onChange={(e) => onSchoolChange(e.target.value)}
+                className="w-full px-2.5 py-2 text-sm border border-slate-300 rounded-lg bg-white disabled:bg-slate-200 disabled:text-slate-500"
+              >
+                <option value="">選擇學校名稱</option>
+                {filteredSchools.map((s, i) => (
+                  <option key={`${s.city}-${s.name}-${i}`} value={s.name}>{s.name}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          <div className="sm:col-span-2">
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => setManualMode(prev => !prev)}
+              className="w-full px-2 py-2 text-[11px] font-semibold border border-slate-300 rounded-lg bg-white hover:bg-slate-100 text-slate-600 disabled:opacity-50"
+            >
+              {manualMode ? '名錄選取' : '手動輸入'}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function RichEmailEditor({ value, onChange }) {
+      const editorRef = useRef(null);
+
+      useEffect(() => {
+        if (editorRef.current && editorRef.current.innerHTML !== (value || '')) {
+          editorRef.current.innerHTML = value || '';
+        }
+      }, [value]);
+
+      const execCommand = (cmd, arg = null) => {
+        editorRef.current?.focus();
+        document.execCommand(cmd, false, arg);
+        if (editorRef.current) onChange(editorRef.current.innerHTML);
+      };
+
+      const insertHtmlAtCursor = (html) => {
+        editorRef.current?.focus();
+        document.execCommand('insertHTML', false, html);
+        if (editorRef.current) onChange(editorRef.current.innerHTML);
+      };
+
+      return (
+        <div className="border border-slate-300 rounded-lg overflow-hidden bg-white focus-within:ring-2 focus-within:ring-[#513DB8]/30 focus-within:border-[#513DB8]">
+          <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50 border-b border-slate-200 text-xs">
+            <button type="button" onClick={() => execCommand('bold')} className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 font-bold flex items-center gap-1">
+              <Bold className="w-3 h-3" /> 粗體
+            </button>
+            <button type="button" onClick={() => insertHtmlAtCursor('<span style="background-color:#fef08a;padding:1px 4px;border-radius:3px;font-weight:bold;color:#854d0e;">重點突出</span>')} className="px-2 py-1 rounded border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold">
+              突出
+            </button>
+            <button type="button" onClick={() => insertHtmlAtCursor('<p><strong>一、</strong>第一層項目</p>')} className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 flex items-center gap-1">
+              <List className="w-3 h-3" /> 一、
+            </button>
+            <button type="button" onClick={() => insertHtmlAtCursor('<p style="margin:2px 0 2px 24px;">1. 第二層項目</p>')} className="px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-100 flex items-center gap-1">
+              <ListOrdered className="w-3 h-3" /> 1.
+            </button>
+            <span className="text-slate-400 mx-1">|</span>
+            {['{{學生組員}}', '{{指導老師}}', '{{組別編號}}', '{{專題題目}}', '{{截止日期}}'].map(v => (
+              <button key={v} type="button" onClick={() => insertHtmlAtCursor(v)} className="px-1.5 py-0.5 rounded bg-indigo-50 text-[#513DB8] border border-indigo-200 hover:bg-indigo-100 font-mono text-[11px]">
+                {v}
+              </button>
+            ))}
+          </div>
+          <div
+            ref={editorRef}
+            contentEditable
+            suppressContentEditableWarning
+            onInput={(e) => onChange(e.currentTarget.innerHTML)}
+            className="w-full p-4 text-sm leading-relaxed text-slate-800 min-h-[140px] outline-none"
+          />
+        </div>
+      );
+    }
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('home');
+      const [adminSubTab, setAdminSubTab] = useState('home_mgmt');
+      const [currentUser, setCurrentUser] = useState(null);
+      const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
+      const [adminPasswordInput, setAdminPasswordInput] = useState('');
+      const [historyModalTeam, setHistoryModalTeam] = useState(null);
+
+      const [competitionYear, setCompetitionYear] = useState('2026');
+      const [formSettings, setFormSettings] = useState({
+        register: { label: '參賽報名', deadline: '2026-12-31', forceClosed: false },
+        poster: { label: '海報上傳', deadline: '2027-01-15', forceClosed: false },
+        attendance: { label: '出席調查', deadline: '2027-01-25', forceClosed: false },
+        teacher_attendance: { label: '指導老師出席', deadline: '2027-01-25', forceClosed: false },
+      });
+      const [infoDriveUrl, setInfoDriveUrl] = useState('https://drive.google.com/drive/folders/info-docs');
+      const [timelines, setTimelines] = useState(INITIAL_TIMELINES);
+      const [downloads, setDownloads] = useState(INITIAL_DOWNLOADS);
+      const [domains, setDomains] = useState(INITIAL_DOMAINS);
+      const [schools, setSchools] = useState(INITIAL_SCHOOLS);
+      const [teams, setTeams] = useState(INITIAL_TEAMS);
+      const [teacherAttendances, setTeacherAttendances] = useState(INITIAL_TEACHER_ATTENDANCE);
+      const [mailLogs, setMailLogs] = useState([]);
+
+      const [regForm, setRegForm] = useState({
+        domainCode: '1',
+        email: '',
+        password: '',
+        phone: '',
+        sameSchool: true,
+        teacherSameSchool: true,
+        members: [{ city: '屏東縣', school: '國立屏東科技大學', name: '' }],
+        teachers: [{ city: '屏東縣', school: '國立屏東科技大學', name: '', email: '' }],
+      });
+      const [loginEmail, setLoginEmail] = useState('');
+      const [loginPassword, setLoginPassword] = useState('');
+      const [posterTopic, setPosterTopic] = useState('');
+      const [posterSelectedFile, setPosterSelectedFile] = useState(null);
+      const [editingTeamId, setEditingTeamId] = useState(null);
+      const [regLoginEmail, setRegLoginEmail] = useState('');
+      const [regLoginPassword, setRegLoginPassword] = useState('');
+      const [showForgotEmail, setShowForgotEmail] = useState(false);
+      const [forgotEmailPhone, setForgotEmailPhone] = useState('');
+
+      const [mailMode, setMailMode] = useState('active');
+      const [mailTemplateKey, setMailTemplateKey] = useState('poster_reminder');
+      const [mailTemplates, setMailTemplates] = useState(DEFAULT_MAIL_TEMPLATES);
+      const [mailTimelineRefs, setMailTimelineRefs] = useState({
+        poster_reminder: 'tl-2',
+        attend_reminder: 'tl-3',
+        attend_final: 'tl-3',
+      });
+      const [mailToRole, setMailToRole] = useState('student');
+      const [mailCcRole, setMailCcRole] = useState('teacher');
+      const [mailSubject, setMailSubject] = useState(DEFAULT_MAIL_TEMPLATES.poster_reminder.subject);
+      const [mailBody, setMailBody] = useState(DEFAULT_MAIL_TEMPLATES.poster_reminder.body);
+      const [mailAttachments, setMailAttachments] = useState([]);
+      const [mailDriveUrl, setMailDriveUrl] = useState('https://drive.google.com/drive/folders/mail-attachments');
+      const [selectedMailTeamIds, setSelectedMailTeamIds] = useState([]);
+      const [newSchoolCity, setNewSchoolCity] = useState('屏東縣');
+      const [newSchoolName, setNewSchoolName] = useState('');
+      const [newSchoolShort, setNewSchoolShort] = useState('');
+      const [newDomainCode, setNewDomainCode] = useState('');
+      const [newDomainName, setNewDomainName] = useState('');
+      const [newDomainGroup, setNewDomainGroup] = useState('');
+      const [taForm, setTaForm] = useState({
+        city: '屏東縣',
+        school: '國立屏東科技大學',
+        name: '',
+        email: '',
+        meal: '葷食',
+      });
+      const [toast, setToast] = useState(null);
+
+      // GAS 雲端資料庫同步設定
+      const [gasUrl, setGasUrl] = useState(() => localStorage.getItem('nptu_comp_gas_url') || 'https://script.google.com/macros/s/AKfycbw0PFJB7j1Ih5azHCtVbNOwMo-O9FzbP1XOjlGo2gIMpqqpo18azNzd9hVkNrhEBByeCA/exec');
+      const [syncStatus, setSyncStatus] = useState('idle');
+      const [lastSyncedAt, setLastSyncedAt] = useState('');
+      const autoSaveReadyRef = useRef(false);
+
+      const showToast = (msg, type = 'success') => {
+        setToast({ msg, type });
+        setTimeout(() => setToast(null), 3500);
+      };
+
+      const reconstructChunkedData = (rawObj, key) => {
+        const chunkCount = parseInt(rawObj[`${key}__chunks`] || '0', 10);
+        if (chunkCount > 0) {
+          let combined = '';
+          for (let i = 0; i < chunkCount; i++) {
+            combined += rawObj[`${key}__chunk_${i}`] || '';
+          }
+          try { return JSON.parse(combined); } catch (e) { return null; }
+        }
+        return rawObj[key] !== undefined ? rawObj[key] : null;
+      };
+
+      const loadFromGas = async (targetUrl = gasUrl) => {
+        if (!targetUrl || !targetUrl.startsWith('https://script.google.com/')) return;
+        setSyncStatus('loading');
+        try {
+          const res = await fetch(targetUrl, { method: 'GET' });
+          const json = await res.json();
+          if (json.status === 'ok' && json.data) {
+            const d = json.data;
+            const cYear = reconstructChunkedData(d, 'competitionYear');
+            const fSettings = reconstructChunkedData(d, 'formSettings');
+            const tl = reconstructChunkedData(d, 'timelines');
+            const dl = reconstructChunkedData(d, 'downloads');
+            const dm = reconstructChunkedData(d, 'domains');
+            const sc = reconstructChunkedData(d, 'schools');
+            const tm = reconstructChunkedData(d, 'teams');
+            const ta = reconstructChunkedData(d, 'teacherAttendances');
+            const mt = reconstructChunkedData(d, 'mailTemplates');
+
+            if (cYear) setCompetitionYear(cYear);
+            if (fSettings) setFormSettings(fSettings);
+            if (tl && Array.isArray(tl)) setTimelines(tl);
+            if (dl && Array.isArray(dl)) setDownloads(dl);
+            if (dm && Array.isArray(dm)) setDomains(dm);
+            if (sc && Array.isArray(sc)) setSchools(sc);
+            if (tm && Array.isArray(tm)) setTeams(tm);
+            if (ta && Array.isArray(ta)) setTeacherAttendances(ta);
+            if (mt) setMailTemplates(mt);
+
+            setSyncStatus('ok');
+            setLastSyncedAt(new Date().toLocaleTimeString('zh-TW'));
+            showToast('已從 Google 試算表同步最新資料！');
+          } else {
+            throw new Error(json.message || '讀取失敗');
+          }
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('error');
+          showToast('GAS 讀取失敗，請檢查網址與部署權限（是否設為「所有人」）', 'error');
+        }
+      };
+
+      const saveToGas = async (overridePayload = null, targetUrl = gasUrl, silent = false) => {
+        if (!targetUrl || !targetUrl.startsWith('https://script.google.com/')) {
+          if (!silent) showToast('請先至「後台管理 > 首頁管理」設定有效的 GAS 網頁應用程式網址', 'error');
+          return;
+        }
+        setSyncStatus('saving');
+        const payload = overridePayload || {
+          competitionYear,
+          formSettings,
+          timelines,
+          downloads,
+          domains,
+          schools,
+          teams,
+          teacherAttendances,
+          mailTemplates,
+        };
+        try {
+          const res = await fetch(targetUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          const json = await res.json();
+          if (json.status === 'ok') {
+            setSyncStatus('ok');
+            setLastSyncedAt(new Date().toLocaleTimeString('zh-TW'));
+            if (!silent) showToast('已成功儲存至 Google 試算表雲端！');
+          } else {
+            throw new Error(json.message || '寫入失敗');
+          }
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('error');
+          if (!silent) showToast('GAS 儲存失敗，請確認網路與部署設定', 'error');
+        }
+      };
+
+      // 單隊伍安全寫入（解決多位學生同時報名／修改互蓋問題）
+      const upsertTeamToGas = async (teamObj, isNew = false) => {
+        if (!gasUrl || !gasUrl.startsWith('https://script.google.com/')) return { ok: true, team: teamObj };
+        setSyncStatus('saving');
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'upsertTeam', team: teamObj, isNew }),
+          });
+          const json = await res.json();
+          if (json.status === 'ok') {
+            if (Array.isArray(json.teams)) setTeams(json.teams);
+            setSyncStatus('ok');
+            setLastSyncedAt(new Date().toLocaleTimeString('zh-TW'));
+            return { ok: true, team: json.team || teamObj };
+          } else {
+            setSyncStatus('error');
+            return { ok: false, message: json.message || '寫入失敗' };
+          }
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('error');
+          return { ok: false, message: '連線 GAS 失敗，請稍後再試' };
+        }
+      };
+
+      const handleManualBackup = async () => {
+        if (!gasUrl || !gasUrl.startsWith('https://script.google.com/')) {
+          showToast('請先設定有效的 GAS 網址再執行備份', 'error');
+          return;
+        }
+        setSyncStatus('saving');
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'backupDatabase' }),
+          });
+          const json = await res.json();
+          if (json.status === 'ok') {
+            setSyncStatus('ok');
+            setLastSyncedAt(new Date().toLocaleTimeString('zh-TW'));
+            showToast(`已建立手動備份：${json.backup?.name || '備份完成'}`);
+          } else {
+            throw new Error(json.message || '備份失敗');
+          }
+        } catch (err) {
+          console.error(err);
+          setSyncStatus('error');
+          showToast('手動備份失敗，請確認 GAS 部署權限', 'error');
+        }
+      };
+
+      const handleForgotPassword = async (emailVal) => {
+        const target = String(emailVal || '').trim();
+        if (!target) { showToast('請先在上方輸入報名時的代表 E-mail', 'error'); return; }
+        if (!gasUrl || !gasUrl.startsWith('https://script.google.com/')) {
+          showToast('展示模式：請連線 GAS 後即可自動寄發密碼通知信');
+          return;
+        }
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'forgotPassword', email: target }),
+          });
+          const json = await res.json();
+          showToast(json.message || '已處理忘記密碼請求');
+        } catch (err) {
+          console.error(err);
+          showToast('寄送失敗，請稍後再試', 'error');
+        }
+      };
+
+      const handleForgotEmail = async (phoneVal) => {
+        const target = String(phoneVal || '').replace(/\D/g, '');
+        if (!/^09\d{8}$/.test(target)) { showToast('請輸入正確的 10 碼手機號碼（例如 0912345678）', 'error'); return; }
+        if (!gasUrl || !gasUrl.startsWith('https://script.google.com/')) {
+          const found = teams.find(t => String(t.phone || '').replace(/\D/g, '') === target);
+          if (found) {
+            const p = found.email.split('@');
+            showToast(`展示模式提醒：報名帳號為 ${p[0][0]}***@${p[1]}`);
+          } else {
+            showToast('找不到符合此手機號碼的報名資料', 'error');
+          }
+          return;
+        }
+        try {
+          const res = await fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'forgotEmail', phone: target }),
+          });
+          const json = await res.json();
+          showToast(json.message || '已處理查詢請求');
+        } catch (err) {
+          console.error(err);
+          showToast('查詢失敗，請稍後再試', 'error');
+        }
+      };
+
+      const handleAdminLogin = async () => {
+        if (!adminPasswordInput) { showToast('請輸入管理者密碼', 'error'); return; }
+        if (gasUrl && gasUrl.startsWith('https://script.google.com/')) {
+          try {
+            const res = await fetch(gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'verifyAdmin', password: adminPasswordInput }),
+            });
+            const json = await res.json();
+            if (json.status === 'ok') {
+              setIsAdminLoggedIn(true);
+              setAdminPasswordInput('');
+              showToast('管理者登入成功！');
+            } else {
+              showToast(json.message || '管理者密碼錯誤', 'error');
+            }
+          } catch (err) {
+            console.error(err);
+            showToast('驗證失敗，請確認網路與 GAS 連線', 'error');
+          }
+        } else {
+          if (adminPasswordInput === 'Nccs&2027') {
+            setIsAdminLoggedIn(true);
+            setAdminPasswordInput('');
+            showToast('管理者登入成功！（本地展示模式）');
+          } else {
+            showToast('管理者密碼錯誤（區分大小寫）', 'error');
+          }
+        }
+      };
+
+      useEffect(() => {
+        if (gasUrl) {
+          loadFromGas(gasUrl);
+        }
+      }, []);
+
+      // 後台修改自動儲存至雲端（Debounce 2 秒）
+      useEffect(() => {
+        if (!autoSaveReadyRef.current) {
+          autoSaveReadyRef.current = true;
+          return;
+        }
+        if (!gasUrl || !gasUrl.startsWith('https://script.google.com/') || !isAdminLoggedIn) return;
+        const timer = setTimeout(() => {
+          saveToGas(null, gasUrl, true);
+        }, 2000);
+        return () => clearTimeout(timer);
+      }, [competitionYear, formSettings, timelines, downloads, domains, schools, teacherAttendances, mailTemplates]);
+
+      const logEmail = (type, to, cc, subject, body) => {
+        setMailLogs(prev => [
+          { id: 'mail-' + Date.now(), type, to, cc, subject, body, sentAt: new Date().toLocaleString('zh-TW') },
+          ...prev,
+        ]);
+      };
+
+      const getDomainName = (code) => domains.find(d => d.code === code)?.name || '';
+      const getSchoolShort = (fullName) => schools.find(s => s.name === fullName)?.shortName || fullName;
+
+      // 檢查表單是否已關閉（手動強制關閉 或 已超過截止日期）
+      const getTodayStr = () => {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      };
+      const isFormClosed = (key) => {
+        const cfg = formSettings[key];
+        if (!cfg) return false;
+        if (cfg.forceClosed) return true;
+        if (cfg.deadline && getTodayStr() > cfg.deadline) return true;
+        return false;
+      };
+
+      const generateTeamNo = (domainCode) => {
+        const existing = teams.filter(t => t.domainCode === domainCode);
+        const maxNum = existing.reduce((max, t) => {
+          const n = parseInt(t.teamNo, 10);
+          return Number.isNaN(n) ? max : Math.max(max, n);
+        }, parseInt(domainCode, 10) * 100);
+        return String(maxNum + 1);
+      };
+
+      const exportToExcel = async (rows, filename, sheetName = 'Sheet1') => {
+        try {
+          await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js');
+          const XLSX = window.XLSX;
+          const ws = XLSX.utils.json_to_sheet(rows);
+          const wb = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, sheetName);
+          XLSX.writeFile(wb, `${filename}.xlsx`);
+          showToast(`已匯出：${filename}.xlsx`);
+        } catch (err) {
+          console.error(err);
+          showToast('Excel 匯出失敗，請稍後再試', 'error');
+        }
+      };
+
+      const handleExportAllData = () => {
+        const rows = teams.map(t => ({
+          '隊伍編號': t.teamNo,
+          '正式組別': t.officialGroupNo || '',
+          '電子郵件地址(帳號)': t.email,
+          '密碼': t.password,
+          '競賽領域': `(${t.domainCode}) ${getDomainName(t.domainCode)}`,
+          '縣市': [...new Set(t.members.map(m => m.city))].join('、'),
+          '學校全名': [...new Set(t.members.map(m => m.school))].join('、'),
+          '學校簡稱': [...new Set(t.members.map(m => getSchoolShort(m.school)))].join('、'),
+          '參賽學生': t.members.map(m => m.name).join('、'),
+          '指導老師': t.teachers.map(tc => tc.name).join('、'),
+          '手機號碼': t.phone,
+          '專題題目': t.topic || '',
+          '海報格式檢核': t.posterStatus,
+          '資格狀態': t.qualification,
+          '學生出席/便當': t.attendance.submitted
+            ? (t.attendance.attending ? `出席（葷${t.attendance.meat}／素${t.attendance.veg}）` : '不出席')
+            : '尚未回報',
+        }));
+        exportToExcel(rows, '競賽報名總資料彙整', '報名彙整');
+      };
+
+      const handleConvertOfficialData = () => {
+        const updatedTeams = JSON.parse(JSON.stringify(teams));
+        domains.forEach(domain => {
+          const groupCode = domain.groupCode || domain.code;
+          const activeTeams = updatedTeams.filter(t => t.domainCode === domain.code && t.qualification === '正常');
+          activeTeams.sort((a, b) => getCityWeight(a.members[0]?.city) - getCityWeight(b.members[0]?.city));
+
+          if (!domain.split) {
+            activeTeams.forEach((team, idx) => {
+              team.officialGroupNo = `${groupCode}-${String(idx + 1).padStart(2, '0')}`;
+            });
+          } else {
+            const g1 = [];
+            const g2 = [];
+            activeTeams.forEach(team => {
+              const teamTeachers = team.teachers.map(tc => tc.name);
+              const teamSchools = team.members.map(m => m.school);
+              const countConflicts = (group) =>
+                group.reduce((acc, other) => {
+                  const teacherOverlap = other.teachers.some(tc => teamTeachers.includes(tc.name)) ? 10 : 0;
+                  const schoolOverlap = other.members.some(m => teamSchools.includes(m.school)) ? 1 : 0;
+                  return acc + teacherOverlap + schoolOverlap;
+                }, 0);
+              const c1 = countConflicts(g1);
+              const c2 = countConflicts(g2);
+              if (c1 < c2 || (c1 === c2 && g1.length <= g2.length)) g1.push(team);
+              else g2.push(team);
+            });
+            g1.forEach((team, idx) => { team.officialGroupNo = `${groupCode}1-${String(idx + 1).padStart(2, '0')}`; });
+            g2.forEach((team, idx) => { team.officialGroupNo = `${groupCode}2-${String(idx + 1).padStart(2, '0')}`; });
+          }
+        });
+        setTeams(updatedTeams);
+        showToast('已成功轉入正式競賽資料並完成組別排序！');
+      };
+
+      const currentWave = {
+        r1: '#6366F1', r2: '#818CF8', r3: '#C4B5FD', r4: '#60A5FA', r5: '#7C3AED',
+        a1: '#A78BFA', a2: '#6366F1', a3: '#5A47C7',
+      };
+
+      const renderHeroBanner = (showActions = false) => (
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#4B58D1] via-[#5A47C7] to-[#7448CA] text-white rounded-2xl p-6 sm:p-10 shadow-xl border border-white/20">
+          <div className="absolute inset-0 pointer-events-none overflow-hidden">
+            <svg className="w-full h-full" viewBox="0 0 1200 320" preserveAspectRatio="xMidYMid slice">
+              <defs>
+                <pattern id="diagLines" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                  <line x1="0" y1="0" x2="0" y2="10" stroke="rgba(255,255,255,0.22)" strokeWidth="2" />
+                </pattern>
+              </defs>
+              {/* 左手邊元素不動 */}
+              <polygon points="-20,0 260,0 90,175 -20,120" fill="rgba(255,255,255,0.08)" />
+              <polygon points="10,145 120,195 35,290" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+              <circle cx="95" cy="275" r="70" fill="rgba(255,255,255,0.06)" />
+              <polygon points="145,235 280,200 340,330 190,330" fill="url(#diagLines)" opacity="0.55" />
+              {/* 右手邊元素往正中間移並分散 */}
+              <polygon points="560,28 608,40 578,78" fill="rgba(255,255,255,0.16)" />
+              <circle cx="805" cy="82" r="46" fill="rgba(255,255,255,0.07)" />
+              <polygon points="650,0 765,0 685,120 605,82" fill="url(#diagLines)" opacity="0.48" />
+              <polygon points="615,320 825,140 935,235 845,320" fill="rgba(255,255,255,0.09)" />
+              <polygon points="755,195 900,115 918,275" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+              <polygon points="515,248 562,236 544,284" fill="rgba(255,255,255,0.12)" />
+            </svg>
+          </div>
+          <div className="absolute right-6 sm:right-12 top-1/2 -translate-y-1/2 pointer-events-none select-none z-[2]">
+            <span className="text-[4.5rem] sm:text-[6.5rem] font-black tracking-tight text-white/55 drop-shadow-[0_2px_18px_rgba(108,229,245,0.55)] leading-none">
+              {competitionYear}
+            </span>
+          </div>
+          <div className="absolute inset-0 pointer-events-none overflow-hidden flex items-center z-[1]">
+            <svg className="w-full h-full" viewBox="0 0 1440 280" preserveAspectRatio="none">
+              <defs>
+                <filter id="voiceGlow" x="-25%" y="-50%" width="150%" height="200%">
+                  <feGaussianBlur stdDeviation="11" result="blur1" />
+                  <feGaussianBlur stdDeviation="4" result="blur2" />
+                  <feMerge>
+                    <feMergeNode in="blur1" />
+                    <feMergeNode in="blur2" />
+                    <feMergeNode in="SourceGraphic" />
+                  </feMerge>
+                </filter>
+                <linearGradient id="voiceRibbon" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor={currentWave.r1} stopOpacity="0" />
+                  <stop offset="20%" stopColor={currentWave.r2} stopOpacity="0.85" />
+                  <stop offset="50%" stopColor={currentWave.r3} stopOpacity="0.95" />
+                  <stop offset="80%" stopColor={currentWave.r4} stopOpacity="0.85" />
+                  <stop offset="100%" stopColor={currentWave.r5} stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="voiceCore" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0" />
+                  <stop offset="28%" stopColor="#E0F7FA" stopOpacity="0.8" />
+                  <stop offset="50%" stopColor="#FFFFFF" stopOpacity="1" />
+                  <stop offset="72%" stopColor="#93F5EC" stopOpacity="0.8" />
+                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0" />
+                </linearGradient>
+                <linearGradient id="voiceArea" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor={currentWave.a1} stopOpacity="0.38" />
+                  <stop offset="55%" stopColor={currentWave.a2} stopOpacity="0.14" />
+                  <stop offset="100%" stopColor={currentWave.a3} stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path className="voice-wave-1" d="M0,140 C160,25 320,255 520,130 C720,5 940,185 1160,165 S1360,198 1440,210 L1440,280 L0,280 Z" fill="url(#voiceArea)" />
+              <path className="voice-wave-1" d="M0,140 C160,25 320,255 520,130 C720,5 940,185 1160,165 S1360,198 1440,210" fill="none" stroke="url(#voiceRibbon)" strokeWidth="12" strokeLinecap="round" filter="url(#voiceGlow)" />
+              <path className="voice-wave-3" d="M0,185 C200,255 380,45 580,155 S980,85 1180,180 S1360,192 1440,195" fill="none" stroke="url(#voiceCore)" strokeWidth="4" strokeLinecap="round" filter="url(#voiceGlow)" />
+            </svg>
+          </div>
+          <div className="relative z-10 max-w-3xl">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 bg-white/15 backdrop-blur-md border border-white/25 rounded-full text-xs font-semibold mb-4 text-[#E0F7FA] tracking-wider">
+              <Award className="w-3.5 h-3.5 text-[#5CE1F5]" /> NPTU • COLLEGE OF COMPUTER SCIENCE
+            </span>
+            <h1 className={`text-3xl sm:text-5xl font-extrabold tracking-tight drop-shadow-md ${showActions ? 'mb-6' : ''}`}>
+              全國高中職專題競賽
+            </h1>
+            {showActions && (
+              <div className="flex flex-wrap gap-3">
+                <button onClick={() => setActiveTab('register')} className="btn-shine group px-6 py-2.5 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-bold rounded-xl shadow-lg shadow-cyan-900/20 hover:-translate-y-0.5 transition-all duration-200 text-sm flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 transition-transform group-hover:scale-110" /> 立即線上報名
+                </button>
+                <button onClick={() => setActiveTab('poster')} className="btn-shine group px-6 py-2.5 bg-[#513DB8]/80 hover:bg-[#EB6B24] border border-white/30 text-white font-semibold rounded-xl shadow-lg hover:-translate-y-0.5 transition-all duration-200 text-sm flex items-center gap-2 backdrop-blur-sm">
+                  <Upload className="w-4 h-4 transition-transform group-hover:-translate-y-0.5" /> 上傳專題海報
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      );
+
+      const renderHome = () => (
+        <div className="space-y-8">
+          <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] animate-fade-up" style={{ animationDelay: '0.1s' }}>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2">
+                <FileText className="w-5 h-5 text-[#1BB3C9]" /> 相關資訊
+              </h2>
+              <span className="text-xs text-slate-500">點擊項目即可下載最新檔案</span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {downloads.map(dl => (
+                <a
+                  key={dl.id}
+                  href={dl.url}
+                  onClick={(e) => {
+                    if (dl.url === '#') {
+                      e.preventDefault();
+                      showToast(`模擬下載：${dl.title}`);
+                    }
+                  }}
+                  className="group flex items-center justify-between p-4 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-[#1BB3C9] hover:shadow-md transition-all duration-200"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="p-2.5 rounded-lg bg-cyan-50 text-[#1BB3C9] group-hover:bg-[#1BB3C9] group-hover:text-white transition-colors shrink-0">
+                      <Download className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-800 truncate group-hover:text-[#513DB8] transition-colors">{dl.title}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">更新日期：{dl.updatedAt}</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#1BB3C9] shrink-0" />
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <section className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#1BB3C9] animate-fade-up" style={{ animationDelay: '0.2s' }}>
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-[#513DB8]" /> 競賽時程
+              </h2>
+              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-[#0E7F91] bg-cyan-50 px-2.5 py-1 rounded-full">
+                <span className="w-2 h-2 rounded-full bg-[#1BB3C9] animate-pulse" /> 進行中流程
+              </span>
+            </div>
+            <div className="relative pt-4 pb-2">
+              <div className="hidden md:block absolute top-9 left-10 right-10 h-1 bg-slate-200 rounded-full overflow-hidden">
+                <div className="h-full w-1/3 bg-gradient-to-r from-[#513DB8] via-[#1BB3C9] to-transparent rounded-full timeline-beam" />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4 relative z-10">
+                {timelines.map((tl, idx) => {
+                  const isHighlight = idx === 1;
+                  return (
+                    <div key={tl.id} style={{ animationDelay: `${0.2 + idx * 0.1}s` }} className="animate-fade-up group flex flex-col items-center md:text-center">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold border-4 transition-all duration-300 mb-3 ${
+                        isHighlight
+                          ? 'bg-[#1BB3C9] text-white border-cyan-100 node-pulse-cyan scale-110'
+                          : idx === 0
+                          ? 'bg-[#513DB8] text-white border-indigo-100'
+                          : 'bg-white text-slate-500 border-slate-200 group-hover:border-[#513DB8]/50 group-hover:text-[#513DB8]'
+                      }`}>
+                        {idx + 1}
+                      </div>
+                      <div className={`w-full flex-1 flex flex-col justify-between p-4 rounded-xl border transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${
+                        isHighlight
+                          ? 'bg-cyan-50/60 border-[#1BB3C9]/60'
+                          : idx % 2 === 0
+                          ? 'bg-indigo-50/60 border-indigo-200/80 hover:border-[#513DB8]/60'
+                          : 'bg-cyan-50/40 border-cyan-200/80 hover:border-[#1BB3C9]/60'
+                      }`}>
+                        <div>
+                          <span className={`inline-block text-[11px] font-bold px-2 py-0.5 rounded-full mb-2 ${isHighlight ? 'bg-cyan-100 text-[#0E7F91]' : 'bg-indigo-100 text-[#513DB8]'}`}>
+                            {tl.startDate} ～ {tl.endDate}
+                          </span>
+                          <h3 className="text-sm font-bold text-slate-800 group-hover:text-[#513DB8] transition-colors">{tl.title}</h3>
+                          <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{tl.desc}</p>
+                        </div>
+                        {(tl.targetTab || tl.targetTab2) && (
+                          <div className="mt-4 flex flex-col gap-1.5 w-full">
+                            {tl.targetTab && (
+                              <button onClick={() => setActiveTab(tl.targetTab)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-[#1BB3C9] hover:bg-[#179EB2] text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
+                                {{ register: '參賽報名', poster: '海報上傳', attendance: '出席調查', teacher_attendance: '指導老師出席' }[tl.targetTab] || tl.actionLabel || '辦理'} <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            {tl.targetTab2 && (
+                              <button onClick={() => setActiveTab(tl.targetTab2)} className={`w-full inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold transition-all duration-200 ${isHighlight ? 'bg-[#1BB3C9] hover:bg-[#179EB2] text-white shadow-sm' : 'bg-white border border-[#513DB8]/35 text-[#513DB8] hover:bg-[#513DB8] hover:text-white'}`}>
+                                {{ register: '參賽報名', poster: '海報上傳', attendance: '出席調查', teacher_attendance: '指導老師出席' }[tl.targetTab2] || '辦理'} <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        </div>
+      );
+
+      const navItems = [
+        { id: 'home', label: '競賽時程', icon: Calendar },
+        { id: 'register', label: '參賽報名', icon: UserPlus },
+        { id: 'poster', label: '海報上傳', icon: Upload },
+        { id: 'attendance', label: '出席調查', icon: ClipboardList },
+        { id: 'teacher_attendance', label: '指導老師出席', icon: TeacherIcon },
+        { id: 'admin', label: '後台管理', icon: Settings },
+      ];
+
+      return (
+        <div className="min-h-screen bg-gradient-to-br from-[#ECEFFA] via-[#F4F6FD] to-[#E6F6FA] text-slate-800 pb-16 transition-colors duration-300">
+          <style>{`
+            @keyframes fadeUp { 0% { opacity: 0; transform: translateY(18px); } 100% { opacity: 1; transform: translateY(0); } }
+            @keyframes voicePulse1 { 0%, 100% { transform: scaleY(0.45) translateY(4px); opacity: 0.65; } 50% { transform: scaleY(1.35) translateY(-4px); opacity: 1; } }
+            @keyframes voicePulse3 { 0%, 100% { transform: scaleY(0.8) translateX(-18px); opacity: 0.7; } 50% { transform: scaleY(1.5) translateX(18px); opacity: 1; } }
+            @keyframes nodePulseCyan { 0%, 100% { box-shadow: 0 0 0 0 rgba(27, 179, 201, 0.55); } 50% { box-shadow: 0 0 0 10px rgba(27, 179, 201, 0); } }
+            @keyframes timelineBeam { 0% { transform: translateX(-100%); } 100% { transform: translateX(350%); } }
+            .animate-fade-up { animation: fadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+            .voice-wave-1 { transform-origin: center; animation: voicePulse1 4.2s ease-in-out infinite; }
+            .voice-wave-3 { transform-origin: center; animation: voicePulse3 6.2s ease-in-out infinite; }
+            .node-pulse-cyan { animation: nodePulseCyan 2s ease-in-out infinite; }
+            .timeline-beam { animation: timelineBeam 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+            .btn-shine { position: relative; overflow: hidden; }
+            .btn-shine::after { content: ''; position: absolute; top: -50%; left: -75%; width: 50%; height: 200%; background: linear-gradient(to right, rgba(255,255,255,0) 0%, rgba(255,255,255,0.35) 50%, rgba(255,255,255,0) 100%); transform: rotate(25deg); transition: all 0.55s ease; }
+            .btn-shine:hover::after { left: 130%; }
+          `}</style>
+
+          {/* 提醒視窗（右下角） */}
+          {toast && (
+            <div className={`fixed bottom-4 right-4 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold flex items-center gap-2 transition-all duration-300 ${toast.type === 'error' ? 'bg-red-600 text-white' : 'bg-[#1BB3C9] text-white'}`}>
+              {toast.type === 'error' ? <AlertCircle className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+              {toast.msg}
+            </div>
+          )}
+
+          {/* 後台海報上傳歷程彈跳視窗 */}
+          {historyModalTeam && (
+            <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <h3 className="text-base font-bold text-[#3D2E8C] flex items-center gap-2">
+                    <History className="w-4 h-4 text-[#1BB3C9]" /> 隊伍 {historyModalTeam.teamNo} 海報上傳歷程
+                  </h3>
+                  <button type="button" onClick={() => setHistoryModalTeam(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="text-xs text-slate-600">專題題目：<span className="font-bold text-slate-800">{historyModalTeam.topic || '未填寫'}</span></div>
+                {historyModalTeam.posterHistory && historyModalTeam.posterHistory.length > 0 ? (
+                  <ul className="space-y-2 max-h-64 overflow-y-auto">
+                    {historyModalTeam.posterHistory.map((h, i) => (
+                      <li key={i} className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+                        <span className="font-semibold text-slate-800 truncate">{h.name}</span>
+                        <span className="text-slate-500 shrink-0 font-mono">{h.uploadedAt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-xs text-slate-400 py-4 text-center">尚無任何上傳歷程紀錄</p>
+                )}
+                <div className="flex justify-end">
+                  <button type="button" onClick={() => setHistoryModalTeam(null)} className="px-4 py-2 bg-[#513DB8] text-white text-xs font-bold rounded-lg">關閉</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <header className="bg-[#2E266D] border-b border-indigo-900/50 shadow-lg sticky top-0 z-40">
+            <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
+              <div onClick={() => setActiveTab('home')} className="flex items-center gap-2 font-extrabold text-base sm:text-lg tracking-tight cursor-pointer shrink-0 group text-white">
+                <div className="p-1.5 rounded-lg text-white transition-colors bg-[#1BB3C9] group-hover:bg-[#5CE1F5]">
+                  <Award className="w-4 h-4" />
+                </div>
+                全國高中職專題競賽
+              </div>
+              <div className="flex items-center gap-2 ml-auto min-w-0">
+                <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                  {navItems.map(item => {
+                    const Icon = item.icon;
+                    const isActive = activeTab === item.id;
+                    return (
+                      <button key={item.id} onClick={() => setActiveTab(item.id)} className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 flex items-center gap-1.5 ${isActive ? 'bg-[#1BB3C9] text-white shadow-sm' : 'text-indigo-100 hover:bg-white/15 hover:text-white'}`}>
+                        <Icon className="w-3.5 h-3.5" />
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </nav>
+                {currentUser && (
+                  <button onClick={() => { setCurrentUser(null); showToast('已登出隊伍帳號'); }} className="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 text-xs border border-white/30 text-white hover:bg-white/15 rounded-lg shrink-0">
+                    <LogOut className="w-3.5 h-3.5" /> 登出
+                  </button>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="max-w-7xl mx-auto px-4 py-6 space-y-6">
+            {renderHeroBanner(activeTab === 'home')}
+            {activeTab === 'home' && renderHome()}
+
+            {activeTab === 'register' && (() => {
+              const regClosed = isFormClosed('register');
+              const attendOpen = !isFormClosed('attendance');
+              const canEditExisting = Boolean(editingTeamId);
+              const showRegForm = !regClosed || canEditExisting;
+
+              return (
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2">
+                    <UserPlus className="w-5 h-5 text-[#1BB3C9]" /> {editingTeamId ? '修改報名資料' : '參賽報名'}
+                  </h2>
+                  <span className="text-xs text-slate-500">
+                    {regClosed
+                      ? `報名已截止（${formSettings.register.deadline}）｜${attendOpen ? '已報名隊伍仍可登入修改資料' : '已關閉'}`
+                      : '最多 5 位組員、3 位指導老師｜送出後自動寄發確認信'}
+                  </span>
+                </div>
+
+                {!editingTeamId && (
+                  <div className="p-4 rounded-xl bg-cyan-50/70 border border-cyan-200 space-y-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-[#0E7F91]">已報名隊伍可登入修改資料：</span>
+                      <input type="email" value={regLoginEmail} onChange={(e) => setRegLoginEmail(e.target.value)} placeholder="代表 E-mail" className="px-2.5 py-1.5 border border-cyan-300 rounded-lg bg-white text-xs" />
+                      <input type="password" value={regLoginPassword} onChange={(e) => setRegLoginPassword(e.target.value)} placeholder="密碼" className="px-2.5 py-1.5 border border-cyan-300 rounded-lg bg-white text-xs" />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const found = teams.find(t => t.email === regLoginEmail && t.password === regLoginPassword);
+                          if (!found) { showToast('帳號或密碼錯誤', 'error'); return; }
+                          setEditingTeamId(found.id);
+                          setCurrentUser(found.id);
+                          setRegForm({
+                            domainCode: found.domainCode, email: found.email, password: found.password, phone: found.phone,
+                            sameSchool: found.sameSchool, teacherSameSchool: true,
+                            members: JSON.parse(JSON.stringify(found.members)),
+                            teachers: JSON.parse(JSON.stringify(found.teachers)),
+                          });
+                          showToast(`已載入隊伍 ${found.teamNo} 資料，可直接修改後儲存`);
+                        }}
+                        className="px-3 py-1.5 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-bold rounded-lg"
+                      >
+                        載入資料
+                      </button>
+                      <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline ml-1">忘記 E-mail？</button>
+                      <button type="button" onClick={() => handleForgotPassword(regLoginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
+                    </div>
+                    {showForgotEmail && (
+                      <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-cyan-200">
+                        <span className="text-slate-600">輸入報名手機號碼查詢帳號：</span>
+                        <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="0912345678" className="px-2.5 py-1 border border-cyan-300 rounded-lg bg-white text-xs w-36" />
+                        <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢並寄送提醒</button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {!showRegForm ? (
+                  <div className="p-5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">
+                    參賽報名表單目前已截止（或強制關閉），不再開放新隊伍報名。
+                    {attendOpen && '已報名隊伍仍可透過上方登入區或「出席調查」頁面修改資料。'}
+                  </div>
+                ) : (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    const normalizedEmail = regForm.email.trim().toLowerCase();
+                    if (!normalizedEmail || !regForm.password) { showToast('請填寫代表帳號 E-mail 與密碼', 'error'); return; }
+                    if (!/^09\d{8}$/.test(regForm.phone)) { showToast('請輸入正確的 10 碼手機號碼（例如 0912345678）', 'error'); return; }
+                    if (regForm.members.some(m => !m.name.trim() || !m.school.trim())) { showToast('請完整填寫所有組員的校名與姓名', 'error'); return; }
+
+                    // 禁止重複 E-mail 報名
+                    const dup = teams.find(t => String(t.email || '').trim().toLowerCase() === normalizedEmail && t.id !== editingTeamId);
+                    if (dup) {
+                      showToast('此E-mail已報名過，請改用其他E-mail進行報名！', 'error');
+                      return;
+                    }
+
+                    if (editingTeamId) {
+                      const orig = teams.find(t => t.id === editingTeamId);
+                      const updated = {
+                        ...orig,
+                        domainCode: regForm.domainCode, email: regForm.email.trim(), password: regForm.password, phone: regForm.phone,
+                        sameSchool: regForm.sameSchool, members: regForm.members, teachers: regForm.teachers.filter(tc => tc.name.trim()),
+                      };
+                      const res = await upsertTeamToGas(updated, false);
+                      if (!res.ok) { showToast(res.message, 'error'); return; }
+                      setTeams(prev => prev.map(t => t.id === editingTeamId ? res.team : t));
+                      showToast('報名資料已更新並同步至雲端！');
+                      setEditingTeamId(null);
+                      return;
+                    }
+                    const newTeamNo = generateTeamNo(regForm.domainCode);
+                    const newTeam = {
+                      id: 'team-' + Date.now(), teamNo: newTeamNo, officialGroupNo: '', domainCode: regForm.domainCode,
+                      email: regForm.email.trim(), password: regForm.password, phone: regForm.phone, sameSchool: regForm.sameSchool,
+                      members: regForm.members, teachers: regForm.teachers.filter(t => t.name.trim()),
+                      topic: '', posterFile: null, posterHistory: [], posterStatus: '未繳交', qualification: '正常',
+                      attendance: { submitted: false, attending: true, meat: 0, veg: 0 },
+                    };
+                    const res = await upsertTeamToGas(newTeam, true);
+                    if (!res.ok) { showToast(res.message, 'error'); return; }
+                    if (!gasUrl) setTeams(prev => [...prev, newTeam]);
+                    logEmail('報名確認信', regForm.email, newTeam.teachers.map(t => t.email).filter(Boolean).join(', '), `【全國高中職專題競賽】報名成功通知（隊伍編號：${res.team.teamNo}）`, `帳號：${regForm.email} / 密碼：${regForm.password}`);
+                    setCurrentUser(res.team.id);
+                    showToast(`報名成功！您的隊伍編號為 ${res.team.teamNo}，已自動寄發確認信。`);
+                  }}
+                  className="space-y-6"
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">競賽領域 *</label>
+                      <select value={regForm.domainCode} onChange={(e) => setRegForm({ ...regForm, domainCode: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                        {domains.map(d => <option key={d.code} value={d.code}>({d.code}) {d.name}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">代表 E-mail（帳號） *</label>
+                      <input type="email" required value={regForm.email} onChange={(e) => setRegForm({ ...regForm, email: e.target.value })} placeholder="student@example.com" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">設定密碼 *</label>
+                      <input type="password" required value={regForm.password} onChange={(e) => setRegForm({ ...regForm, password: e.target.value })} placeholder="設定登入密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">連絡手機（10碼） *</label>
+                      <input type="tel" required maxLength={10} value={regForm.phone} onChange={(e) => setRegForm({ ...regForm, phone: e.target.value.replace(/\D/g, '') })} placeholder="0912345678" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-sm font-bold text-[#3D2E8C]">參賽組員（{regForm.members.length}/5）</h3>
+                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                          <input type="checkbox" checked={regForm.sameSchool} onChange={(e) => {
+                            const checked = e.target.checked; const first = regForm.members[0];
+                            setRegForm({ ...regForm, sameSchool: checked, members: checked ? regForm.members.map(m => ({ ...m, city: first.city, school: first.school })) : regForm.members });
+                          }} className="rounded border-slate-300 text-[#513DB8]" /> 本組同校（自動帶入第一位組員校名）
+                        </label>
+                      </div>
+                      {regForm.members.length < 5 && (
+                        <button type="button" onClick={() => {
+                          const first = regForm.members[0];
+                          setRegForm({ ...regForm, members: [...regForm.members, { city: regForm.sameSchool ? first.city : '', school: regForm.sameSchool ? first.school : '', name: '' }] });
+                        }} className="px-3 py-1 text-xs font-semibold bg-indigo-50 text-[#513DB8] border border-indigo-200 rounded-lg hover:bg-indigo-100 flex items-center gap-1">
+                          <Plus className="w-3.5 h-3.5" /> 新增組員
+                        </button>
+                      )}
+                    </div>
+                    {regForm.members.map((m, idx) => (
+                      <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <span className="lg:col-span-1 text-xs font-bold text-[#513DB8]">組員 {idx + 1}</span>
+                        <div className="lg:col-span-7">
+                          <SchoolPicker city={m.city} school={m.school} schools={schools} disabled={regForm.sameSchool && idx > 0}
+                            onCityChange={(val) => { const next = [...regForm.members]; next[idx].city = val; if (regForm.sameSchool && idx === 0) next.forEach((item, i) => { if (i > 0) item.city = val; }); setRegForm({ ...regForm, members: next }); }}
+                            onSchoolChange={(val) => { const next = [...regForm.members]; next[idx].school = val; if (regForm.sameSchool && idx === 0) next.forEach((item, i) => { if (i > 0) item.school = val; }); setRegForm({ ...regForm, members: next }); }}
+                          />
+                        </div>
+                        <div className="lg:col-span-3">
+                          <input type="text" required value={m.name} onChange={(e) => { const next = [...regForm.members]; next[idx].name = e.target.value; setRegForm({ ...regForm, members: next }); }} placeholder="組員姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                        </div>
+                        <div className="lg:col-span-1 flex justify-end">
+                          {idx > 0 && <button type="button" onClick={() => setRegForm({ ...regForm, members: regForm.members.filter((_, i) => i !== idx) })} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-3">
+                        <h3 className="text-sm font-bold text-[#3D2E8C]">指導老師（{regForm.teachers.length}/3）</h3>
+                        <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                          <input type="checkbox" checked={regForm.teacherSameSchool} onChange={(e) => {
+                            const checked = e.target.checked; const first = regForm.members[0];
+                            setRegForm({ ...regForm, teacherSameSchool: checked, teachers: checked && first ? regForm.teachers.map(tc => ({ ...tc, city: first.city, school: first.school })) : regForm.teachers });
+                          }} className="rounded border-slate-300 text-[#513DB8]" /> 與組員同校（自動帶入第一位組員校名）
+                        </label>
+                      </div>
+                      {regForm.teachers.length < 3 && (
+                        <button type="button" onClick={() => setRegForm({ ...regForm, teachers: [...regForm.teachers, { city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '', name: '', email: '' }] })} className="px-3 py-1 text-xs font-semibold bg-cyan-50 text-[#0E7F91] border border-cyan-200 rounded-lg hover:bg-cyan-100 flex items-center gap-1">
+                          <Plus className="w-3.5 h-3.5" /> 新增指導老師
+                        </button>
+                      )}
+                    </div>
+                    {regForm.teachers.map((tc, idx) => (
+                      <div key={idx} className="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center p-3 rounded-xl border border-slate-200 bg-slate-50/50">
+                        <span className="lg:col-span-1 text-xs font-bold text-[#0E7F91]">老師 {idx + 1}</span>
+                        {!regForm.teacherSameSchool && (
+                          <div className="lg:col-span-5">
+                            <SchoolPicker city={tc.city} school={tc.school} schools={schools}
+                              onCityChange={(val) => { const next = [...regForm.teachers]; next[idx].city = val; setRegForm({ ...regForm, teachers: next }); }}
+                              onSchoolChange={(val) => { const next = [...regForm.teachers]; next[idx].school = val; setRegForm({ ...regForm, teachers: next }); }}
+                            />
+                          </div>
+                        )}
+                        <div className={regForm.teacherSameSchool ? 'lg:col-span-4' : 'lg:col-span-2'}>
+                          <input type="text" value={tc.name} onChange={(e) => { const next = [...regForm.teachers]; next[idx].name = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                        </div>
+                        <div className={regForm.teacherSameSchool ? 'lg:col-span-6' : 'lg:col-span-3'}>
+                          <input type="email" value={tc.email} onChange={(e) => { const next = [...regForm.teachers]; next[idx].email = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                        </div>
+                        <div className="lg:col-span-1 flex justify-end">
+                          {idx > 0 && <button type="button" onClick={() => setRegForm({ ...regForm, teachers: regForm.teachers.filter((_, i) => i !== idx) })} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-end gap-2">
+                    {editingTeamId && <button type="button" onClick={() => setEditingTeamId(null)} className="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-sm">取消修改</button>}
+                    <button type="submit" className="btn-shine px-6 py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl shadow-md flex items-center gap-2">
+                      {editingTeamId ? <Save className="w-4 h-4" /> : <Send className="w-4 h-4" />} {editingTeamId ? '儲存報名修改' : '送出報名'}
+                    </button>
+                  </div>
+                </form>
+                )}
+              </div>
+              );
+            })()}
+
+            {activeTab === 'poster' && (() => {
+              const team = teams.find(t => t.id === currentUser);
+              const posterSetting = formSettings.poster;
+              const posterClosed = isFormClosed('poster');
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#1BB3C9] space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><Upload className="w-5 h-5 text-[#EB6B24]" /> 海報上傳</h2>
+                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
+                      截止日期：{posterSetting.deadline} {posterClosed ? '（已截止／關閉）' : '（截止前可重複上傳）'}
+                    </span>
+                  </div>
+                  {posterClosed ? (
+                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">海報上傳表單目前已截止（或強制關閉），無法再上傳或覆蓋檔案。</div>
+                  ) : !team ? (
+                    <div className="max-w-md p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                      <p className="text-sm text-slate-600">請先使用報名帳號與密碼登入</p>
+                      <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="代表 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                      <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                      <button type="button" onClick={() => {
+                        const found = teams.find(t => t.email === loginEmail && t.password === loginPassword);
+                        if (found) { setCurrentUser(found.id); setPosterTopic(found.topic || ''); showToast(`歡迎回來，隊伍編號 ${found.teamNo}`); }
+                        else showToast('帳號或密碼錯誤', 'error');
+                      }} className="w-full py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-semibold rounded-lg text-sm flex items-center justify-center gap-1.5"><LogIn className="w-4 h-4" /> 登入</button>
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline">忘記 E-mail？</button>
+                        <button type="button" onClick={() => handleForgotPassword(loginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
+                      </div>
+                      {showForgotEmail && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
+                          <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="輸入報名手機號碼" className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
+                          <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1.5 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢</button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 text-sm flex flex-wrap justify-between gap-2">
+                        <div><span className="font-bold text-[#3D2E8C]">隊伍編號：{team.teamNo}</span><span className="ml-3 text-slate-600">組員：{team.members.map(m => m.name).join('、')}</span></div>
+                        <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-white border border-indigo-200 text-[#513DB8]">目前狀態：{team.posterStatus}</span>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">專題題目（必填） *</label>
+                        <input type="text" value={posterTopic} onChange={(e) => setPosterTopic(e.target.value)} placeholder="請輸入完整專題題目" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">選擇海報檔案（PDF / PNG / JPG，重複上傳將自動刪除舊檔並保留最新檔）</label>
+                        <input type="file" accept=".pdf,.png,.jpg,.jpeg" onChange={(e) => setPosterSelectedFile(e.target.files?.[0] || null)} className="w-full text-sm text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-cyan-50 file:text-[#0E7F91] hover:file:bg-cyan-100" />
+                      </div>
+                      {team.posterFile && <p className="text-xs text-slate-500">目前已上傳：<span className="font-semibold text-slate-700">{team.posterFile.name}</span>（{team.posterFile.uploadedAt}）</p>}
+                      {team.posterHistory && team.posterHistory.length > 0 && (
+                        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+                          <div className="text-xs font-bold text-[#3D2E8C] flex items-center gap-1.5"><History className="w-3.5 h-3.5 text-[#1BB3C9]" /> 上傳歷程記錄（雲端僅保留最新檔案）</div>
+                          <ul className="text-xs text-slate-600 space-y-1">
+                            {team.posterHistory.map((h, i) => (
+                              <li key={i} className="flex justify-between gap-2"><span>{h.name}</span><span className="text-slate-400 font-mono">{h.uploadedAt}</span></li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      <button type="button" onClick={async () => {
+                        if (!posterTopic.trim()) { showToast('請先填寫專題題目', 'error'); return; }
+                        const ext = posterSelectedFile?.name?.split('.').pop() || 'pdf';
+                        const autoName = `${team.officialGroupNo || team.teamNo}_${posterTopic.trim()}.${ext}`;
+                        const nowStr = new Date().toLocaleString('zh-TW');
+                        let uploadedFileId = team.posterFile?.fileId || '';
+                        if (gasUrl && posterSelectedFile) {
+                          try {
+                            const base64 = await fileToBase64(posterSelectedFile);
+                            const res = await fetch(gasUrl, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                              body: JSON.stringify({
+                                action: 'uploadPoster',
+                                domainCode: team.domainCode,
+                                domainName: getDomainName(team.domainCode),
+                                fileName: autoName,
+                                mimeType: posterSelectedFile.type || 'application/pdf',
+                                base64,
+                                oldFileId: team.posterFile?.fileId || '',
+                              }),
+                            });
+                            const json = await res.json();
+                            if (json.status === 'ok' && json.file?.id) uploadedFileId = json.file.id;
+                          } catch (err) {
+                            console.error(err);
+                            showToast('雲端上傳海報失敗，請稍後再試', 'error');
+                            return;
+                          }
+                        }
+                        const updatedTeam = {
+                          ...team,
+                          topic: posterTopic.trim(),
+                          posterFile: { name: autoName, fileId: uploadedFileId, size: posterSelectedFile ? `${(posterSelectedFile.size / 1024 / 1024).toFixed(2)} MB` : '1.5 MB', uploadedAt: nowStr },
+                          posterHistory: [...(team.posterHistory || []), { name: autoName, uploadedAt: nowStr }],
+                          posterStatus: '待審核',
+                        };
+                        await upsertTeamToGas(updatedTeam, false);
+                        setTeams(prev => prev.map(t => t.id === team.id ? updatedTeam : t));
+                        showToast(`海報上傳成功！已自動命名為：${autoName}`);
+                      }} className="btn-shine px-6 py-2.5 bg-[#EB6B24] hover:bg-[#d95e1a] text-white font-bold rounded-xl shadow-md flex items-center gap-2 text-sm"><Upload className="w-4 h-4" /> 確認上傳（覆蓋舊檔）</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {activeTab === 'attendance' && (() => {
+              const team = teams.find(t => t.id === currentUser);
+              const attendSetting = formSettings.attendance;
+              const isClosed = isFormClosed('attendance');
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><ClipboardList className="w-5 h-5 text-[#1BB3C9]" /> 出席調查</h2>
+                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
+                      截止日期：{attendSetting.deadline} {isClosed ? '（已截止／關閉）' : '（截止前可重複填答）'}
+                    </span>
+                  </div>
+                  {isClosed ? (
+                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">出席調查表單目前已截止（或強制關閉），無法再填寫或修改。</div>
+                  ) : !team ? (
+                    <div className="max-w-md p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+                      <p className="text-sm text-slate-600">請登入以回報決賽出席狀況及中餐（葷／素）數量</p>
+                      <input type="email" value={loginEmail} onChange={(e) => setLoginEmail(e.target.value)} placeholder="代表 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                      <input type="password" value={loginPassword} onChange={(e) => setLoginPassword(e.target.value)} placeholder="密碼" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                      <button type="button" onClick={() => {
+                        const found = teams.find(t => t.email === loginEmail && t.password === loginPassword);
+                        if (found) { setCurrentUser(found.id); showToast(`已登入隊伍 ${found.teamNo}`); }
+                        else showToast('帳號或密碼錯誤', 'error');
+                      }} className="w-full py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white font-semibold rounded-lg text-sm">登入</button>
+                      <div className="flex items-center justify-between text-xs pt-1">
+                        <button type="button" onClick={() => setShowForgotEmail(p => !p)} className="text-[#0E7F91] font-semibold hover:underline">忘記 E-mail？</button>
+                        <button type="button" onClick={() => handleForgotPassword(loginEmail)} className="text-[#513DB8] font-semibold hover:underline">忘記密碼？</button>
+                      </div>
+                      {showForgotEmail && (
+                        <div className="flex items-center gap-2 pt-2 border-t border-slate-200">
+                          <input type="tel" maxLength={10} value={forgotEmailPhone} onChange={(e) => setForgotEmailPhone(e.target.value.replace(/\D/g, ''))} placeholder="輸入報名手機號碼" className="flex-1 px-2.5 py-1.5 border border-slate-300 rounded-lg bg-white text-xs" />
+                          <button type="button" onClick={() => handleForgotEmail(forgotEmailPhone)} className="px-3 py-1.5 bg-[#513DB8] text-white font-bold rounded-lg text-xs">查詢</button>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1">
+                          <div className="font-bold text-[#3D2E8C]">隊伍編號：{team.teamNo}（共 {team.members.length} 位組員）</div>
+                          <div>組員：{team.members.map(m => `${m.name}(${m.school})`).join('、')}</div>
+                          <div>指導老師：{team.teachers.map(tc => tc.name).join('、')}</div>
+                        </div>
+                        <button type="button" onClick={() => {
+                          setEditingTeamId(team.id);
+                          setRegForm({ domainCode: team.domainCode, email: team.email, password: team.password, phone: team.phone, sameSchool: team.sameSchool, teacherSameSchool: true, members: JSON.parse(JSON.stringify(team.members)), teachers: JSON.parse(JSON.stringify(team.teachers)) });
+                          setActiveTab('register');
+                          showToast('已載入報名資料，修改儲存後將覆蓋舊資料');
+                        }} className="px-3.5 py-2 rounded-lg bg-white border border-[#513DB8]/40 text-[#513DB8] hover:bg-[#513DB8] hover:text-white text-xs font-bold flex items-center gap-1.5 transition-colors shrink-0">
+                          <Edit3 className="w-3.5 h-3.5" /> 修改報名資料（覆蓋舊資料）
+                        </button>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">是否出席決賽</label>
+                          <select value={team.attendance.attending ? 'yes' : 'no'} onChange={(e) => {
+                            const attending = e.target.value === 'yes';
+                            setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, attending, meat: attending ? t.attendance.meat : 0, veg: attending ? t.attendance.veg : 0 } } : t));
+                          }} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                            <option value="yes">出席</option><option value="no">不出席</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">中餐（葷）</label>
+                          <input type="number" min={0} disabled={!team.attendance.attending} value={team.attendance.attending ? team.attendance.meat : 0} onChange={(e) => setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, meat: Math.max(0, parseInt(e.target.value || '0', 10)) } } : t))} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-200 disabled:text-slate-400" />
+                        </div>
+                        <div>
+                          <label className="block text-xs font-bold text-slate-700 mb-1">中餐（素）</label>
+                          <input type="number" min={0} disabled={!team.attendance.attending} value={team.attendance.attending ? team.attendance.veg : 0} onChange={(e) => setTeams(prev => prev.map(t => t.id === team.id ? { ...t, attendance: { ...t.attendance, veg: Math.max(0, parseInt(e.target.value || '0', 10)) } } : t))} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg disabled:bg-slate-200 disabled:text-slate-400" />
+                        </div>
+                      </div>
+                      {team.attendance.attending && (team.attendance.meat + team.attendance.veg > team.members.length) && (
+                        <div className="text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+                          ⚠ 葷食（{team.attendance.meat}）＋ 素食（{team.attendance.veg}）＝ {team.attendance.meat + team.attendance.veg}，已超過組員人數上限（{team.members.length} 人），無法送出！
+                        </div>
+                      )}
+                      <button type="button" disabled={team.attendance.attending && (team.attendance.meat + team.attendance.veg > team.members.length)} onClick={async () => {
+                        const updatedTeam = { ...team, attendance: { ...team.attendance, submitted: true } };
+                        await upsertTeamToGas(updatedTeam, false);
+                        setTeams(prev => prev.map(t => t.id === team.id ? updatedTeam : t));
+                        showToast('出席調查已儲存並同步至雲端！');
+                      }} className="btn-shine px-6 py-2.5 bg-[#1BB3C9] hover:bg-[#179EB2] disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-md text-sm flex items-center gap-2"><Save className="w-4 h-4" /> 儲存出席調查（覆蓋舊資料）</button>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {activeTab === 'teacher_attendance' && (() => {
+              const taSetting = formSettings.teacher_attendance;
+              const taClosed = isFormClosed('teacher_attendance');
+              return (
+                <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#1BB3C9] space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><TeacherIcon className="w-5 h-5 text-[#513DB8]" /> 指導老師出席調查</h2>
+                    <span className="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-[#513DB8] border border-indigo-200">
+                      截止日期：{taSetting.deadline}{taClosed ? '（已截止／關閉）' : ''}
+                    </span>
+                  </div>
+                  {taClosed ? (
+                    <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm font-semibold">指導老師出席調查目前已截止（或強制關閉），無法再填寫。</div>
+                  ) : (
+                  <form onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!taForm.school.trim() || !taForm.name.trim() || !taForm.email.trim()) { showToast('請完整填寫學校、姓名與 E-mail', 'error'); return; }
+                    setTeacherAttendances(prev => [{ id: 'ta-' + Date.now(), school: taForm.school, name: taForm.name, email: taForm.email, meal: taForm.meal, createdAt: new Date().toLocaleString('zh-TW') }, ...prev]);
+                    showToast('指導老師出席調查已送出，感謝您的填寫！');
+                    setTaForm({ ...taForm, name: '', email: '' });
+                  }} className="space-y-4 max-w-2xl">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">服務學校 *</label>
+                      <SchoolPicker city={taForm.city} school={taForm.school} schools={schools} onCityChange={(val) => setTaForm({ ...taForm, city: val })} onSchoolChange={(val) => setTaForm({ ...taForm, school: val })} />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div><label className="block text-xs font-bold text-slate-700 mb-1">姓名 *</label><input type="text" required value={taForm.name} onChange={(e) => setTaForm({ ...taForm, name: e.target.value })} placeholder="指導老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                      <div><label className="block text-xs font-bold text-slate-700 mb-1">E-mail *</label><input type="email" required value={taForm.email} onChange={(e) => setTaForm({ ...taForm, email: e.target.value })} placeholder="teacher@example.com" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg" /></div>
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">中餐便當 *</label>
+                        <select value={taForm.meal} onChange={(e) => setTaForm({ ...taForm, meal: e.target.value })} className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white">
+                          <option value="葷食">葷食</option><option value="素食">素食</option><option value="不用餐">不用餐</option>
+                        </select>
+                      </div>
+                    </div>
+                    <button type="submit" className="btn-shine px-6 py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl shadow-md text-sm flex items-center gap-2"><Send className="w-4 h-4" /> 送出調查</button>
+                  </form>
+                  )}
+                </div>
+              );
+            })()}
+
+            {activeTab === 'admin' && !isAdminLoggedIn && (
+              <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] max-w-md mx-auto space-y-4">
+                <div className="flex items-center gap-2 text-[#3D2E8C] font-bold text-lg">
+                  <Lock className="w-5 h-5 text-[#513DB8]" /> 後台管理者登入
+                </div>
+                <p className="text-xs text-slate-500">請輸入管理者密碼（區分大小寫）以存取競賽管理中心。</p>
+                <input
+                  type="password"
+                  value={adminPasswordInput}
+                  onChange={(e) => setAdminPasswordInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleAdminLogin(); }}
+                  placeholder="請輸入管理者密碼"
+                  className="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-lg"
+                />
+                <button type="button" onClick={handleAdminLogin} className="w-full py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white font-bold rounded-xl text-sm flex items-center justify-center gap-1.5">
+                  <LogIn className="w-4 h-4" /> 驗證並登入後台
+                </button>
+              </div>
+            )}
+
+            {activeTab === 'admin' && isAdminLoggedIn && (
+              <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 border-t-4 border-t-[#513DB8] space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="text-xl font-bold text-[#3D2E8C] flex items-center gap-2"><Settings className="w-5 h-5 text-[#513DB8]" /> 後台管理中心</h2>
+                  <button type="button" onClick={() => { setIsAdminLoggedIn(false); showToast('已登出管理者後台'); }} className="px-3 py-1.5 text-xs font-bold border border-slate-300 text-slate-600 hover:bg-slate-100 rounded-lg flex items-center gap-1">
+                    <LogOut className="w-3.5 h-3.5" /> 登出後台
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+                  {[
+                    { id: 'home_mgmt', label: '首頁管理', icon: Home },
+                    { id: 'domains', label: '領域管理', icon: Cpu },
+                    { id: 'schools', label: '學校名錄管理', icon: Building2 },
+                    { id: 'registrations', label: '報名管理', icon: ClipboardList },
+                    { id: 'posters', label: '海報管理', icon: FolderOpen },
+                    { id: 'review', label: '檢核作業', icon: CheckSquare },
+                    { id: 'lunch', label: '中餐統計', icon: Utensils },
+                    { id: 'mail', label: '郵件通知', icon: Mail },
+                    { id: 'convert', label: '轉入正式競賽資料', icon: ArrowRightLeft },
+                  ].map(st => {
+                    const SubIcon = st.icon;
+                    return (
+                      <button key={st.id} onClick={() => setAdminSubTab(st.id)} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all inline-flex items-center gap-1.5 ${adminSubTab === st.id ? 'bg-[#513DB8] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-indigo-50 hover:text-[#513DB8]'}`}>
+                        <SubIcon className="w-3.5 h-3.5" /> {st.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {adminSubTab === 'home_mgmt' && (
+                  <div className="space-y-6">
+                    <div className="p-4 rounded-xl border-2 border-[#1BB3C9]/60 bg-cyan-50/40 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[#0E7F91] flex items-center gap-1.5">
+                          <Save className="w-4 h-4 text-[#1BB3C9]" /> 雲端資料庫同步（Google Apps Script）
+                        </h3>
+                        <span className={`text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+                          syncStatus === 'ok' ? 'bg-emerald-100 text-emerald-700' :
+                          syncStatus === 'loading' || syncStatus === 'saving' ? 'bg-amber-100 text-amber-700' :
+                          syncStatus === 'error' ? 'bg-rose-100 text-rose-700' :
+                          'bg-slate-200 text-slate-600'
+                        }`}>
+                          {syncStatus === 'ok' ? `已自動同步（${lastSyncedAt}）` :
+                           syncStatus === 'loading' ? '讀取雲端中...' :
+                           syncStatus === 'saving' ? '寫入雲端中...' :
+                           syncStatus === 'error' ? '連線失敗' : '尚未連線'}
+                        </span>
+                      </div>
+                      <p className="text-xs text-slate-600">
+                        貼上您部署的 GAS 網頁應用程式網址（含 <code>/exec</code>），後台修改停手 2 秒後即會自動背景儲存至試算表。
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <input
+                          type="url"
+                          value={gasUrl}
+                          onChange={(e) => {
+                            const val = e.target.value.trim();
+                            setGasUrl(val);
+                            localStorage.setItem('nptu_comp_gas_url', val);
+                          }}
+                          placeholder="https://script.google.com/macros/s/xxxxxx/exec"
+                          className="flex-1 min-w-[260px] px-3 py-1.5 text-xs border border-cyan-300 rounded-lg bg-white font-mono"
+                        />
+                        <button type="button" onClick={() => loadFromGas(gasUrl)} className="px-3.5 py-1.5 bg-white border border-[#1BB3C9] text-[#0E7F91] hover:bg-cyan-50 text-xs font-bold rounded-lg">從雲端讀取最新</button>
+                        <button type="button" onClick={() => saveToGas()} className="px-3.5 py-1.5 bg-[#1BB3C9] hover:bg-[#179EB2] text-white text-xs font-bold rounded-lg shadow-sm">立即儲存全部至雲端</button>
+                        <button type="button" onClick={handleManualBackup} className="px-3.5 py-1.5 bg-[#513DB8] hover:bg-[#432EA8] text-white text-xs font-bold rounded-lg shadow-sm">立即建立雲端備份</button>
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-4">
+                      <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><Calendar className="w-4 h-4 text-[#1BB3C9]" /> 年份與表單管理</h3>
+                      <div className="flex items-center gap-2">
+                        <label className="text-xs font-bold text-slate-700">競賽年份：</label>
+                        <input type="text" value={competitionYear} onChange={(e) => setCompetitionYear(e.target.value)} className="w-24 px-2.5 py-1.5 text-sm font-bold text-center border border-indigo-300 rounded-lg bg-white text-[#513DB8]" />
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                        {Object.entries(formSettings).map(([key, cfg]) => (
+                          <div key={key} className="p-3 rounded-lg bg-white border border-slate-200 space-y-2">
+                            <div className="text-xs font-bold text-[#3D2E8C]">{cfg.label}</div>
+                            <input type="date" value={cfg.deadline} onChange={(e) => setFormSettings(prev => ({ ...prev, [key]: { ...prev[key], deadline: e.target.value } }))} className="w-full px-2 py-1 text-xs border border-slate-300 rounded" />
+                            <label className="flex items-center gap-1.5 text-xs text-rose-600 font-semibold cursor-pointer">
+                              <input type="checkbox" checked={cfg.forceClosed} onChange={(e) => setFormSettings(prev => ({ ...prev, [key]: { ...prev[key], forceClosed: e.target.checked } }))} className="accent-rose-600" /> 強制關閉表單
+                            </label>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><FileText className="w-4 h-4 text-[#1BB3C9]" /> 相關資訊（指定上傳至雲端硬碟資料夾）</h3>
+                        <button onClick={() => setDownloads(prev => [...prev, { id: 'dl-' + Date.now(), title: '新檔案項目.pdf', url: '#', updatedAt: new Date().toISOString().slice(0, 10), driveFolder: infoDriveUrl }])} className="px-3 py-1 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> 新增檔案</button>
+                      </div>
+                      <input value={infoDriveUrl} onChange={(e) => setInfoDriveUrl(e.target.value)} placeholder="雲端硬碟指定資料夾網址" className="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+                      {downloads.map((dl, idx) => (
+                        <div key={dl.id} className="p-3 rounded-lg border border-slate-200 bg-white flex flex-wrap items-center gap-2">
+                          <input value={dl.title} onChange={(e) => setDownloads(prev => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} className="flex-1 min-w-[180px] px-2.5 py-1.5 border border-slate-300 rounded text-xs font-semibold" />
+                          <span className="text-xs text-slate-500">上傳：{dl.updatedAt}</span>
+                          <label className="px-2.5 py-1 bg-cyan-50 text-[#0E7F91] border border-cyan-200 rounded text-xs font-bold cursor-pointer">
+                            上傳<input type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setDownloads(prev => prev.map((x, i) => i === idx ? { ...x, title: f.name, updatedAt: new Date().toISOString().slice(0, 10) } : x)); showToast(`已模擬上傳「${f.name}」至指定雲端資料夾`); } }} />
+                          </label>
+                          <button disabled={idx === 0} onClick={() => setDownloads(prev => { const arr = [...prev]; [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; return arr; })} className="p-1 border rounded disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
+                          <button disabled={idx === downloads.length - 1} onClick={() => setDownloads(prev => { const arr = [...prev]; [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; return arr; })} className="p-1 border rounded disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
+                          <button onClick={() => setDownloads(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><LinkIcon className="w-4 h-4 text-[#1BB3C9]" /> 時程管理（支援排序與最多 2 個站內連結）</h3>
+                        <button onClick={() => setTimelines(prev => [...prev, { id: 'tl-' + Date.now(), title: '新時程節點', startDate: '2027-01-01', endDate: '2027-01-10', desc: '請填寫說明', actionLabel: '前往', targetTab: 'home', targetTab2: '' }])} className="px-3 py-1 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><Plus className="w-3.5 h-3.5" /> 新增節點</button>
+                      </div>
+                      {timelines.map((tl, idx) => (
+                        <div key={tl.id} className="p-3 rounded-lg border border-slate-200 bg-white space-y-2">
+                          <div className="flex flex-wrap lg:flex-nowrap items-center gap-2">
+                            <input value={tl.title} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, title: e.target.value } : x))} className="flex-1 min-w-[160px] px-2.5 py-1.5 border rounded text-xs font-bold" />
+                            <input type="date" value={tl.startDate} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, startDate: e.target.value } : x))} className="w-[128px] shrink-0 px-2 py-1.5 border rounded text-xs" />
+                            <input type="date" value={tl.endDate} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, endDate: e.target.value } : x))} className="w-[128px] shrink-0 px-2 py-1.5 border rounded text-xs" />
+                            <select value={tl.targetTab || ''} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, targetTab: e.target.value } : x))} className="w-[140px] shrink-0 px-2 py-1.5 border rounded text-xs bg-white">
+                              <option value="">連結1：無</option><option value="register">連結1：參賽報名</option><option value="poster">連結1：海報上傳</option><option value="attendance">連結1：出席調查</option><option value="teacher_attendance">連結1：指導老師出席</option>
+                            </select>
+                            <select value={tl.targetTab2 || ''} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, targetTab2: e.target.value } : x))} className="w-[140px] shrink-0 px-2 py-1.5 border rounded text-xs bg-white">
+                              <option value="">連結2：無</option><option value="register">連結2：參賽報名</option><option value="poster">連結2：海報上傳</option><option value="attendance">連結2：出席調查</option><option value="teacher_attendance">連結2：指導老師出席</option>
+                            </select>
+                            <div className="flex items-center gap-1 shrink-0 ml-auto">
+                              <button disabled={idx === 0} onClick={() => setTimelines(prev => { const arr = [...prev]; [arr[idx - 1], arr[idx]] = [arr[idx], arr[idx - 1]]; return arr; })} className="p-1 border rounded disabled:opacity-30"><ArrowUp className="w-3.5 h-3.5" /></button>
+                              <button disabled={idx === timelines.length - 1} onClick={() => setTimelines(prev => { const arr = [...prev]; [arr[idx + 1], arr[idx]] = [arr[idx], arr[idx + 1]]; return arr; })} className="p-1 border rounded disabled:opacity-30"><ArrowDown className="w-3.5 h-3.5" /></button>
+                              <button onClick={() => setTimelines(prev => prev.filter((_, i) => i !== idx))} className="p-1 text-red-500 hover:bg-red-50 rounded"><Trash2 className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                          <textarea value={tl.desc} onChange={(e) => setTimelines(prev => prev.map((x, i) => i === idx ? { ...x, desc: e.target.value } : x))} rows={2} className="w-full px-2 py-1 border rounded text-xs" />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'domains' && (
+                  <div className="space-y-6">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><FileSpreadsheet className="w-4 h-4 text-[#1BB3C9]" /> 各領域報名統計</h3>
+                        <button onClick={() => {
+                          const total = teams.length || 1;
+                          exportToExcel(domains.map(d => {
+                            const dt = teams.filter(t => t.domainCode === d.code);
+                            return { '代碼編號': d.code, '領域名稱': d.name, '報名組數': dt.length, '占比': `${Math.round((dt.length / total) * 100)}%`, '已交海報': dt.filter(t => t.posterFile).length, '已確認出席': dt.filter(t => t.attendance.submitted && t.attendance.attending).length };
+                          }), '各領域報名統計', '領域統計');
+                        }} className="px-3 py-1.5 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 Excel</button>
+                      </div>
+                      <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                        <table className="w-full text-sm text-left">
+                          <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">代碼編號</th><th className="p-3">領域名稱</th><th className="p-3">報名組數</th><th className="p-3">占比</th><th className="p-3">已交海報</th><th className="p-3">已確認出席</th></tr></thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {domains.map(d => {
+                              const dt = teams.filter(t => t.domainCode === d.code);
+                              return <tr key={d.code}><td className="p-3 font-mono font-bold text-[#513DB8]">{d.code}</td><td className="p-3 font-semibold">{d.name}</td><td className="p-3 font-bold">{dt.length}</td><td className="p-3">{Math.round((dt.length / (teams.length || 1)) * 100)}%</td><td className="p-3">{dt.filter(t => t.posterFile).length}</td><td className="p-3">{dt.filter(t => t.attendance.submitted && t.attendance.attending).length}</td></tr>;
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div className="space-y-3 pt-4 border-t border-slate-200">
+                      <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><Edit3 className="w-4 h-4 text-[#1BB3C9]" /> 編輯競賽領域與拆分設定</h3>
+                      <div className="flex flex-wrap gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                        <input value={newDomainCode} onChange={(e) => setNewDomainCode(e.target.value)} placeholder="代碼(數字)" className="w-24 px-2.5 py-1.5 border rounded text-xs bg-white" />
+                        <input value={newDomainName} onChange={(e) => setNewDomainName(e.target.value)} placeholder="領域名稱" className="flex-1 min-w-[160px] px-2.5 py-1.5 border rounded text-xs bg-white" />
+                        <input value={newDomainGroup} onChange={(e) => setNewDomainGroup(e.target.value.toUpperCase())} placeholder="組別代碼(如 D)" className="w-32 px-2.5 py-1.5 border rounded text-xs bg-white" />
+                        <button onClick={() => { if (!newDomainCode || !newDomainName || !newDomainGroup) return; setDomains(prev => [...prev, { code: newDomainCode, name: newDomainName, groupCode: newDomainGroup, split: false }]); setNewDomainCode(''); setNewDomainName(''); setNewDomainGroup(''); showToast('已新增競賽領域'); }} className="px-3 py-1.5 bg-[#513DB8] text-white text-xs font-bold rounded-lg">新增領域</button>
+                      </div>
+                      {domains.map((d, idx) => (
+                        <div key={idx} className="p-3 rounded-lg border border-slate-200 flex flex-wrap items-center gap-2">
+                          <input value={d.code} onChange={(e) => setDomains(prev => prev.map((x, i) => i === idx ? { ...x, code: e.target.value } : x))} className="w-16 px-2 py-1 border rounded text-xs font-mono" />
+                          <input value={d.name} onChange={(e) => setDomains(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} className="flex-1 min-w-[180px] px-2 py-1 border rounded text-sm font-semibold" />
+                          <input value={d.groupCode} onChange={(e) => setDomains(prev => prev.map((x, i) => i === idx ? { ...x, groupCode: e.target.value.toUpperCase() } : x))} className="w-16 px-2 py-1 border rounded text-xs font-mono" />
+                          <label className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E7F91] bg-cyan-50 px-2.5 py-1 rounded border border-cyan-200 cursor-pointer">
+                            <input type="checkbox" checked={d.split} onChange={(e) => setDomains(prev => prev.map((x, i) => i === idx ? { ...x, split: e.target.checked } : x))} className="accent-[#1BB3C9]" /> 拆分組別（{d.groupCode}1 / {d.groupCode}2）
+                          </label>
+                          <button onClick={() => setDomains(prev => prev.filter((_, i) => i !== idx))} className="p-1.5 text-red-500 hover:bg-red-50 rounded"><Trash2 className="w-4 h-4" /></button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'schools' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                      <select value={newSchoolCity} onChange={(e) => setNewSchoolCity(e.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">{CITY_REGION_ORDER.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}</select>
+                      <input value={newSchoolName} onChange={(e) => setNewSchoolName(e.target.value)} placeholder="學校全名" className="flex-1 min-w-[180px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+                      <input value={newSchoolShort} onChange={(e) => setNewSchoolShort(e.target.value)} placeholder="學校簡稱" className="w-32 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
+                      <button onClick={() => { if (!newSchoolName.trim()) return; setSchools(prev => [...prev, { city: newSchoolCity, name: newSchoolName.trim(), shortName: newSchoolShort.trim() || newSchoolName.trim() }]); setNewSchoolName(''); setNewSchoolShort(''); showToast('已新增學校至名錄'); }} className="px-4 py-2 bg-[#513DB8] text-white text-xs font-bold rounded-lg">新增學校</button>
+                      <label className="px-4 py-2 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg cursor-pointer flex items-center gap-1.5"><Upload className="w-3.5 h-3.5" /> 上傳 Excel 名錄<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={() => showToast('已模擬匯入學校名錄 Excel')} /></label>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">縣市</th><th className="p-3">學校全名</th><th className="p-3">學校簡稱</th><th className="p-3">操作</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {schools.map((s, idx) => (
+                            <tr key={idx}>
+                              <td className="p-3 font-semibold text-[#513DB8]">{s.city}</td>
+                              <td className="p-3"><input value={s.name} onChange={(e) => setSchools(prev => prev.map((x, i) => i === idx ? { ...x, name: e.target.value } : x))} className="w-full px-2 py-1 border rounded text-xs" /></td>
+                              <td className="p-3"><input value={s.shortName || ''} onChange={(e) => setSchools(prev => prev.map((x, i) => i === idx ? { ...x, shortName: e.target.value } : x))} className="w-28 px-2 py-1 border rounded text-xs" /></td>
+                              <td className="p-3"><button onClick={() => setSchools(prev => prev.filter((_, i) => i !== idx))} className="text-red-500 text-xs font-bold hover:underline">刪除</button></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'registrations' && (
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center">
+                      <p className="text-xs text-slate-600">完整彙整所有報名資料，同組多校、多組員或多指導老師以頓號區分。</p>
+                      <button onClick={handleExportAllData} className="px-4 py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white text-xs font-bold rounded-lg flex items-center gap-1.5"><FileSpreadsheet className="w-4 h-4" /> 匯出報名總資料 (Excel)</button>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-xs text-left min-w-[960px]">
+                        <thead className="bg-slate-50 border-b"><tr><th className="p-2.5">帳號</th><th className="p-2.5">密碼</th><th className="p-2.5">領域</th><th className="p-2.5">組別</th><th className="p-2.5">縣市</th><th className="p-2.5">學校全名</th><th className="p-2.5">簡稱</th><th className="p-2.5">組員</th><th className="p-2.5">指導老師</th><th className="p-2.5">手機</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {teams.map(t => (
+                            <tr key={t.id}><td className="p-2.5 font-mono">{t.email}</td><td className="p-2.5 font-mono text-slate-500">{t.password}</td><td className="p-2.5">({t.domainCode}) {getDomainName(t.domainCode)}</td><td className="p-2.5 font-mono font-bold text-[#0E7F91]">{t.officialGroupNo || t.teamNo}</td><td className="p-2.5">{[...new Set(t.members.map(m => m.city))].join('、')}</td><td className="p-2.5">{[...new Set(t.members.map(m => m.school))].join('、')}</td><td className="p-2.5">{[...new Set(t.members.map(m => getSchoolShort(m.school)))].join('、')}</td><td className="p-2.5">{t.members.map(m => m.name).join('、')}</td><td className="p-2.5">{t.teachers.map(tc => tc.name).join('、')}</td><td className="p-2.5 font-mono">{t.phone}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'posters' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap justify-between items-center gap-2">
+                      <p className="text-xs text-slate-600">海報依領域劃分存放於雲端硬碟指定資料夾，檔名自動命名為隊伍編號_專題題目。</p>
+                      <div className="flex gap-2">
+                        <button onClick={() => showToast('已開啟雲端硬碟海報總資料夾連結')} className="px-3 py-1.5 bg-[#513DB8] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FolderOpen className="w-3.5 h-3.5" /> 開啟資料夾下載海報</button>
+                        <button onClick={() => exportToExcel(teams.map(t => ({ '隊伍編號': t.teamNo, '領域': getDomainName(t.domainCode), '專題題目': t.topic || '', '海報檔名': t.posterFile?.name || '未繳交', '更新時間': t.posterFile?.uploadedAt || '-' })), '海報管理清單', '海報清單')} className="px-3 py-1.5 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> 匯出清單 Excel</button>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">隊伍編號</th><th className="p-3">專題題目</th><th className="p-3">最新海報檔名</th><th className="p-3">更新時間</th><th className="p-3 text-center">上傳歷程</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {teams.map(t => (
+                            <tr key={t.id}>
+                              <td className="p-3 font-mono font-bold text-[#513DB8]">{t.teamNo}</td>
+                              <td className="p-3 font-semibold">{t.topic || '未填寫'}</td>
+                              <td className="p-3 text-xs">{t.posterFile ? <span className="text-emerald-700 font-bold">{t.posterFile.name}</span> : <span className="text-rose-500 font-bold">未繳交</span>}</td>
+                              <td className="p-3 text-xs text-slate-500">{t.posterFile?.uploadedAt || '-'}</td>
+                              <td className="p-3 text-center">
+                                <button type="button" onClick={() => setHistoryModalTeam(t)} className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-[#513DB8] border border-indigo-200 rounded-lg text-xs font-bold inline-flex items-center gap-1">
+                                  <History className="w-3 h-3" /> 檢視歷程 ({t.posterHistory?.length || 0})
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'review' && (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs text-slate-600">參賽資格確認：可直接調整海報格式檢核與資格狀態（含放棄）。</p>
+                      <div className="flex gap-2">
+                        <button onClick={() => showToast('檢核作業總表變更已儲存！')} className="px-3 py-1.5 bg-[#513DB8] text-white text-xs font-bold rounded-lg flex items-center gap-1"><Save className="w-3.5 h-3.5" /> 儲存變更</button>
+                        <button onClick={handleExportAllData} className="px-3 py-1.5 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 Excel</button>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-xs sm:text-sm text-left min-w-[820px]">
+                        <thead className="bg-slate-50 text-slate-700 border-b border-slate-200"><tr><th className="p-3">隊伍編號</th><th className="p-3">正式組別</th><th className="p-3">競賽領域</th><th className="p-3">組員</th><th className="p-3">指導老師</th><th className="p-3">海報檢核</th><th className="p-3">資格狀態</th><th className="p-3">出席與便當</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {teams.map(t => {
+                            const mealSum = (t.attendance.meat || 0) + (t.attendance.veg || 0);
+                            const overMeal = t.attendance.submitted && t.attendance.attending && mealSum > t.members.length;
+                            return (
+                              <tr key={t.id} className={`hover:bg-slate-50 ${overMeal ? 'bg-rose-50/70' : ''}`}>
+                                <td className="p-3 font-mono font-semibold text-[#513DB8]">{t.teamNo}</td>
+                                <td className="p-3 font-mono text-[#0E7F91] font-semibold">{t.officialGroupNo || '尚未轉入'}</td>
+                                <td className="p-3 text-xs">({t.domainCode}) {getDomainName(t.domainCode)}</td>
+                                <td className="p-3">{t.members.map(m => m.name).join('、')}</td>
+                                <td className="p-3">{t.teachers.map(tc => tc.name).join('、')}</td>
+                                <td className="p-3"><select value={t.posterStatus} onChange={(e) => setTeams(prev => prev.map(x => x.id === t.id ? { ...x, posterStatus: e.target.value } : x))} className="px-2 py-1 border rounded text-xs bg-white"><option value="未繳交">未繳交</option><option value="待審核">待審核</option><option value="格式正確">格式正確</option><option value="格式錯誤">格式錯誤</option></select></td>
+                                <td className="p-3"><select value={t.qualification} onChange={(e) => setTeams(prev => prev.map(x => x.id === t.id ? { ...x, qualification: e.target.value } : x))} className="px-2 py-1 border rounded text-xs bg-white"><option value="正常">正常</option><option value="失去資格">失去資格</option><option value="放棄">放棄</option></select></td>
+                                <td className="p-3 text-xs">{t.attendance.submitted ? (<><span className="font-semibold">{t.attendance.attending ? `出席（葷${t.attendance.meat}／素${t.attendance.veg}）` : '不出席'}</span>{overMeal && <div className="text-rose-600 font-bold">⚠ 超額</div>}</>) : <span className="text-slate-400">尚未回報</span>}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {adminSubTab === 'lunch' && (() => {
+                  const stuMeat = teams.reduce((s, t) => s + (t.attendance.submitted && t.attendance.attending ? t.attendance.meat : 0), 0);
+                  const stuVeg = teams.reduce((s, t) => s + (t.attendance.submitted && t.attendance.attending ? t.attendance.veg : 0), 0);
+                  const teaMeat = teacherAttendances.filter(a => a.meal === '葷食').length;
+                  const teaVeg = teacherAttendances.filter(a => a.meal === '素食').length;
+                  return (
+                    <div className="space-y-6">
+                      <div className="space-y-2">
+                        <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><Utensils className="w-4 h-4 text-[#1BB3C9]" /> 統計總表</h3>
+                        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                          <table className="w-full text-sm text-left">
+                            <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">身份類別</th><th className="p-3">總數量</th><th className="p-3">中餐(葷)</th><th className="p-3">中餐(素)</th></tr></thead>
+                            <tbody className="divide-y divide-slate-100">
+                              <tr><td className="p-3 font-bold">參賽學生</td><td className="p-3 font-bold">{stuMeat + stuVeg}</td><td className="p-3">{stuMeat}</td><td className="p-3">{stuVeg}</td></tr>
+                              <tr><td className="p-3 font-bold">指導老師</td><td className="p-3 font-bold">{teaMeat + teaVeg}</td><td className="p-3">{teaMeat}</td><td className="p-3">{teaVeg}</td></tr>
+                              <tr className="bg-indigo-50/60 font-black text-[#3D2E8C]"><td className="p-3">合計</td><td className="p-3">{stuMeat + stuVeg + teaMeat + teaVeg}</td><td className="p-3">{stuMeat + teaMeat}</td><td className="p-3">{stuVeg + teaVeg}</td></tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><ClipboardList className="w-4 h-4 text-[#1BB3C9]" /> 參賽學生出席調查</h3>
+                          <button onClick={() => exportToExcel(teams.map(t => ({ '組別': t.officialGroupNo || t.teamNo, '總數量': t.attendance.attending ? (t.attendance.meat + t.attendance.veg) : 0, '中餐(葷)': t.attendance.attending ? t.attendance.meat : 0, '中餐(素)': t.attendance.attending ? t.attendance.veg : 0 })), '參賽出席中餐統計', '學生中餐')} className="px-3 py-1 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 Excel</button>
+                        </div>
+                        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                          <table className="w-full text-sm text-left">
+                            <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">組別</th><th className="p-3">總數量</th><th className="p-3">中餐(葷)</th><th className="p-3">中餐(素)</th></tr></thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {teams.map(t => { const m = t.attendance.submitted && t.attendance.attending ? t.attendance.meat : 0; const v = t.attendance.submitted && t.attendance.attending ? t.attendance.veg : 0; return <tr key={t.id}><td className="p-3 font-mono font-bold text-[#513DB8]">{t.officialGroupNo || t.teamNo}</td><td className="p-3 font-bold">{m + v}</td><td className="p-3">{m}</td><td className="p-3">{v}</td></tr>; })}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <div className="flex justify-between items-center">
+                          <h3 className="text-sm font-bold text-[#3D2E8C] flex items-center gap-1.5"><TeacherIcon className="w-4 h-4 text-[#1BB3C9]" /> 指導老師出席調查</h3>
+                          <button onClick={() => exportToExcel(teacherAttendances.map(ta => ({ '校名': ta.school, '老師姓名': ta.name, 'E-mail': ta.email, '中餐便當': ta.meal, '填寫時間': ta.createdAt })), '指導老師出席調查', '指導老師')} className="px-3 py-1 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg flex items-center gap-1"><FileSpreadsheet className="w-3.5 h-3.5" /> 匯出 Excel</button>
+                        </div>
+                        <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                          <table className="w-full text-sm text-left">
+                            <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">校名</th><th className="p-3">老師姓名</th><th className="p-3">E-mail</th><th className="p-3">中餐便當</th></tr></thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {teacherAttendances.map(ta => <tr key={ta.id}><td className="p-3">{ta.school}</td><td className="p-3 font-semibold">{ta.name}</td><td className="p-3 font-mono text-xs">{ta.email}</td><td className="p-3">{ta.meal}</td></tr>)}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {adminSubTab === 'mail' && (() => {
+                  const previewTargets = mailTemplateKey === 'disqualified'
+                    ? teams.filter(t => t.posterStatus === '未繳交' || t.posterStatus === '格式錯誤')
+                    : mailTemplateKey === 'attend_final'
+                    ? teams.filter(t => t.qualification === '正常' && !t.attendance.submitted)
+                    : teams.filter(t => t.qualification === '正常');
+                  const activeTargetIds = selectedMailTeamIds.length > 0 ? previewTargets.filter(t => selectedMailTeamIds.includes(t.id)).map(t => t.id) : previewTargets.map(t => t.id);
+
+                  const subtractDays = (dateStr, days) => {
+                    if (!dateStr) return '';
+                    const parts = dateStr.split('-').map(Number);
+                    if (parts.length !== 3 || parts.some(Number.isNaN)) return dateStr;
+                    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+                    d.setDate(d.getDate() - days);
+                    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                  };
+
+                  const getScheduledDate = (key) => {
+                    const tl = timelines.find(x => x.id === mailTimelineRefs[key]);
+                    if (key === 'poster_reminder') return subtractDays(tl?.endDate || formSettings.poster.deadline, 7);
+                    if (key === 'attend_reminder') return tl?.startDate || formSettings.attendance.deadline;
+                    if (key === 'attend_final') return subtractDays(tl?.endDate || formSettings.attendance.deadline, 3);
+                    return '';
+                  };
+
+                  const toggleTeamSelect = (teamId) => {
+                    const current = selectedMailTeamIds.length > 0 ? selectedMailTeamIds : previewTargets.map(t => t.id);
+                    setSelectedMailTeamIds(current.includes(teamId) ? current.filter(id => id !== teamId) : [...current, teamId]);
+                  };
+
+                  const toggleSelectAll = () => {
+                    setSelectedMailTeamIds(activeTargetIds.length === previewTargets.length ? ['__none__'] : previewTargets.map(t => t.id));
+                  };
+
+                  return (
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap gap-2">
+                        <button type="button" onClick={() => { setMailMode('active'); setMailTemplateKey('poster_reminder'); setMailSubject(mailTemplates.poster_reminder.subject); setMailBody(mailTemplates.poster_reminder.body); setMailToRole(mailTemplates.poster_reminder.toRole); setMailCcRole(mailTemplates.poster_reminder.ccRole); setSelectedMailTeamIds([]); }} className={`px-4 py-2 rounded-lg text-xs font-bold ${mailMode === 'active' ? 'bg-[#1BB3C9] text-white' : 'bg-slate-100 text-slate-600'}`}>主動寄信（排程卡片）</button>
+                        <button type="button" onClick={() => { setMailMode('passive'); setMailTemplateKey('disqualified'); setMailSubject(mailTemplates.disqualified.subject); setMailBody(mailTemplates.disqualified.body); setMailToRole(mailTemplates.disqualified.toRole); setMailCcRole(mailTemplates.disqualified.ccRole); setSelectedMailTeamIds([]); }} className={`px-4 py-2 rounded-lg text-xs font-bold ${mailMode === 'passive' ? 'bg-[#EB6B24] text-white' : 'bg-slate-100 text-slate-600'}`}>被動寄信（手動／附件）</button>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="space-y-3">
+                          {mailMode === 'active' ? (
+                            <div className="space-y-3">
+                              <span className="text-xs font-bold text-[#3D2E8C] flex items-center gap-1.5"><Calendar className="w-4 h-4 text-[#1BB3C9]" /> 主動寄信排程（每張卡片可獨立綁定基準時程，點擊卡片切換編輯）</span>
+                              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                {[
+                                  { key: 'poster_reminder', title: '海報上傳提醒', rule: '截止前 7 天（1 週）', targetDesc: '資格正常之隊伍', count: teams.filter(t => t.qualification === '正常').length, color: 'border-[#1BB3C9] bg-cyan-50/50' },
+                                  { key: 'attend_reminder', title: '出席調查提醒', rule: '調查開始當天', targetDesc: '資格正常之隊伍', count: teams.filter(t => t.qualification === '正常').length, color: 'border-[#513DB8] bg-indigo-50/50' },
+                                  { key: 'attend_final', title: '出席調查最後提醒', rule: '截止前 3 天', targetDesc: '尚未回報之隊伍', count: teams.filter(t => t.qualification === '正常' && !t.attendance.submitted).length, color: 'border-[#EB6B24] bg-orange-50/50' },
+                                ].map(item => {
+                                  const isSelected = mailTemplateKey === item.key;
+                                  return (
+                                    <div key={item.key} onClick={() => { setMailTemplateKey(item.key); setMailSubject(mailTemplates[item.key].subject); setMailBody(mailTemplates[item.key].body); setMailToRole(mailTemplates[item.key].toRole); setMailCcRole(mailTemplates[item.key].ccRole); setSelectedMailTeamIds([]); }} className={`text-left p-3.5 rounded-xl border-2 transition-all cursor-pointer space-y-2 ${isSelected ? `${item.color} shadow-md ring-2 ring-[#513DB8]/20` : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                                      <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-extrabold text-slate-800">{item.title}</span>
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#513DB8] text-white' : 'bg-slate-100 text-slate-600'}`}>{isSelected ? '編輯中' : '點擊編輯'}</span>
+                                      </div>
+                                      <div className="text-sm font-black text-[#3D2E8C] font-mono">{getScheduledDate(item.key)}</div>
+                                      <div className="text-[11px] text-slate-500">{item.rule} ｜ {item.targetDesc}（{item.count} 隊）</div>
+                                      <select value={mailTimelineRefs[item.key] || ''} onClick={(e) => e.stopPropagation()} onChange={(e) => setMailTimelineRefs(prev => ({ ...prev, [item.key]: e.target.value }))} className="w-full px-2 py-1 border border-slate-300 rounded text-[11px] bg-white text-slate-700">
+                                        {timelines.map(tl => <option key={tl.id} value={tl.id}>基準：{tl.title}</option>)}
+                                      </select>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              <span className="text-xs font-bold text-[#EB6B24] flex items-center gap-1.5"><Mail className="w-4 h-4 text-[#EB6B24]" /> 被動寄信類別（點擊卡片切換編輯與篩選對象）</span>
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {[
+                                  { key: 'disqualified', title: '失去參賽資格通知', desc: '自動篩選「海報未繳交」或「格式錯誤」之隊伍', count: teams.filter(t => t.posterStatus === '未繳交' || t.posterStatus === '格式錯誤').length, color: 'border-rose-400 bg-rose-50/50' },
+                                  { key: 'manual', title: '管理者手動寄信', desc: '篩選「資格正常」之隊伍，支援無限上傳附件', count: teams.filter(t => t.qualification === '正常').length, color: 'border-[#EB6B24] bg-orange-50/50' },
+                                ].map(item => {
+                                  const isSelected = mailTemplateKey === item.key;
+                                  return (
+                                    <button key={item.key} type="button" onClick={() => { setMailTemplateKey(item.key); setMailSubject(mailTemplates[item.key].subject); setMailBody(mailTemplates[item.key].body); setMailToRole(mailTemplates[item.key].toRole); setMailCcRole(mailTemplates[item.key].ccRole); setSelectedMailTeamIds([]); }} className={`text-left p-3.5 rounded-xl border-2 transition-all ${isSelected ? `${item.color} shadow-md ring-2 ring-[#EB6B24]/20` : 'border-slate-200 bg-white hover:border-slate-300'}`}>
+                                      <div className="flex items-center justify-between gap-2 mb-1">
+                                        <span className="text-xs font-extrabold text-slate-800">{item.title}</span>
+                                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${isSelected ? 'bg-[#EB6B24] text-white' : 'bg-slate-100 text-slate-600'}`}>{isSelected ? '編輯中' : '點擊編輯'}</span>
+                                      </div>
+                                      <div className="text-[11px] text-slate-500">{item.desc}（{item.count} 隊）</div>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {mailMode === 'passive' && (
+                            <div className="space-y-2 p-3 rounded-lg bg-orange-50/60 border border-orange-200 text-xs">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-orange-300 text-[#EB6B24] font-bold cursor-pointer hover:bg-orange-50">
+                                  <Paperclip className="w-3.5 h-3.5" /> 新增附加檔案（可多選）
+                                  <input type="file" multiple className="hidden" onChange={(e) => {
+                                    const files = Array.from(e.target.files || []);
+                                    if (files.length > 0) {
+                                      setMailAttachments(prev => [...prev, ...files.map(f => ({ id: 'att-' + Date.now() + Math.random(), name: f.name, size: `${(f.size / 1024).toFixed(1)} KB` }))]);
+                                      showToast(`已附加 ${files.length} 個檔案並排入指定雲端資料夾`);
+                                      e.target.value = '';
+                                    }
+                                  }} />
+                                </label>
+                                <input type="text" value={mailDriveUrl} onChange={(e) => setMailDriveUrl(e.target.value)} placeholder="指定雲端硬碟資料夾網址" className="flex-1 min-w-[200px] px-2.5 py-1.5 border border-orange-200 rounded-lg bg-white text-xs" />
+                              </div>
+                              {mailAttachments.length > 0 ? (
+                                <div className="flex flex-wrap gap-1.5 pt-1">
+                                  {mailAttachments.map(att => (
+                                    <span key={att.id} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white border border-slate-200 text-slate-700 font-semibold">
+                                      {att.name} <span className="text-slate-400 font-normal">({att.size})</span>
+                                      <button type="button" onClick={() => setMailAttachments(prev => prev.filter(x => x.id !== att.id))} className="text-rose-500 hover:text-rose-700"><X className="w-3.5 h-3.5" /></button>
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : <span className="text-slate-500">尚未附加任何檔案</span>}
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
+                            <span className="text-xs font-bold text-slate-600">信件內文（直接編輯）</span>
+                            <RichEmailEditor value={mailBody} onChange={setMailBody} />
+                          </div>
+
+                          <div className="flex flex-wrap gap-2">
+                            <button onClick={() => { setMailTemplates(prev => ({ ...prev, [mailTemplateKey]: { subject: mailSubject, body: mailBody, toRole: mailToRole, ccRole: mailCcRole } })); showToast('已儲存為郵件範本'); }} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">儲存為範本</button>
+                            <button disabled={activeTargetIds.length === 0} onClick={() => {
+                              const finalTargets = previewTargets.filter(t => activeTargetIds.includes(t.id));
+                              logEmail(mailMode === 'active' ? '主動提醒' : '被動通知', finalTargets.map(t => t.email).join(', ') || '無符合隊伍', '', mailSubject, mailBody);
+                              showToast(`已寄送予勾選的 ${finalTargets.length} 支隊伍${mailAttachments.length > 0 ? `（含 ${mailAttachments.length} 個雲端附件）` : ''}`);
+                            }} className="btn-shine px-5 py-2 bg-[#513DB8] hover:bg-[#432EA8] disabled:bg-slate-300 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"><Send className="w-3.5 h-3.5" /> 立即發送通知（{activeTargetIds.length} 隊）</button>
+                          </div>
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                          <div className="flex items-center justify-between">
+                            <h4 className="text-xs font-bold text-[#3D2E8C]">預計寄送對象（已勾選 {activeTargetIds.length} / {previewTargets.length} 隊）</h4>
+                            <button type="button" onClick={toggleSelectAll} className="text-xs font-bold text-[#513DB8] hover:underline">{activeTargetIds.length === previewTargets.length ? '取消全選' : '全選'}</button>
+                          </div>
+                          <div className="overflow-x-auto border border-slate-200 rounded-lg bg-white">
+                            <table className="w-full text-xs text-left">
+                              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                                <tr><th className="p-2.5 w-10 text-center">勾選</th><th className="p-2.5">隊伍編號</th><th className="p-2.5">姓名</th><th className="p-2.5">海報檢核</th><th className="p-2.5">資格狀態</th><th className="p-2.5">出席與便當</th></tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100">
+                                {previewTargets.map(t => {
+                                  const checked = activeTargetIds.includes(t.id);
+                                  const mealSum = (t.attendance.meat || 0) + (t.attendance.veg || 0);
+                                  const overMeal = t.attendance.submitted && t.attendance.attending && mealSum > t.members.length;
+                                  return (
+                                    <tr key={t.id} className={`hover:bg-indigo-50/30 ${checked ? '' : 'opacity-60'}`}>
+                                      <td className="p-2.5 text-center"><input type="checkbox" checked={checked} onChange={() => toggleTeamSelect(t.id)} className="accent-[#513DB8]" /></td>
+                                      <td className="p-2.5 font-mono font-bold text-[#513DB8]">{t.teamNo}</td>
+                                      <td className="p-2.5">{t.members.map(m => m.name).join('、')}</td>
+                                      <td className="p-2.5">{t.posterStatus}</td>
+                                      <td className="p-2.5">{t.qualification}</td>
+                                      <td className="p-2.5">{t.attendance.submitted ? (<><span className="font-semibold">{t.attendance.attending ? `出席（葷${t.attendance.meat}／素${t.attendance.veg}）` : '不出席'}</span>{overMeal && <div className="text-rose-600 font-bold">⚠ 超額</div>}</>) : <span className="text-slate-400">尚未回報</span>}</td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {adminSubTab === 'convert' && (
+                  <div className="space-y-4">
+                    <div className="p-5 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-wrap items-center justify-between gap-4">
+                      <div className="space-y-1 text-xs text-slate-700">
+                        <div className="text-sm font-bold text-[#3D2E8C]">一鍵轉入正式競賽資料</div>
+                        <div>a. 代碼轉組別：1→A、2→B、3→C；有拆分之領域轉為 B1／B2 並盡量拆開同老師與同校。</div>
+                        <div>b. 縣市距離排序：南部 ＞ 中部 ＞ 東部 ＞ 北部（例如資訊領域屏東縣排 A-01）。</div>
+                      </div>
+                      <button onClick={handleConvertOfficialData} className="btn-shine px-5 py-2.5 bg-[#513DB8] hover:bg-[#432EA8] text-white text-sm font-bold rounded-xl flex items-center gap-2 shadow-md"><ArrowRightLeft className="w-4 h-4" /> 執行轉入正式競賽資料</button>
+                    </div>
+                    <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                      <table className="w-full text-sm text-left">
+                        <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">原編號</th><th className="p-3">正式組別</th><th className="p-3">縣市</th><th className="p-3">學校</th><th className="p-3">指導老師</th></tr></thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {teams.filter(t => t.qualification === '正常').map(t => (
+                            <tr key={t.id}><td className="p-3 font-mono">{t.teamNo}</td><td className="p-3 font-mono font-bold text-[#0E7F91]">{t.officialGroupNo || '尚未轉入'}</td><td className="p-3">{t.members[0]?.city}</td><td className="p-3">{t.members[0]?.school}</td><td className="p-3">{t.teachers.map(tc => tc.name).join('、')}</td></tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
