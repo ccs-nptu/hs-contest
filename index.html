@@ -1940,7 +1940,63 @@
                       <input value={newSchoolName} onChange={(e) => setNewSchoolName(e.target.value)} placeholder="學校全名" className="flex-1 min-w-[180px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
                       <input value={newSchoolShort} onChange={(e) => setNewSchoolShort(e.target.value)} placeholder="學校簡稱" className="w-32 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
                       <button onClick={() => { if (!newSchoolName.trim()) return; setSchools(prev => [...prev, { city: newSchoolCity, name: newSchoolName.trim(), shortName: newSchoolShort.trim() || newSchoolName.trim() }]); setNewSchoolName(''); setNewSchoolShort(''); showToast('已新增學校至名錄'); }} className="px-4 py-2 bg-[#513DB8] text-white text-xs font-bold rounded-lg">新增學校</button>
-                      <label className="px-4 py-2 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg cursor-pointer flex items-center gap-1.5"><Upload className="w-3.5 h-3.5" /> 上傳 Excel 名錄<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={() => showToast('已模擬匯入學校名錄 Excel')} /></label>
+                      <label className="px-4 py-2 bg-[#1BB3C9] text-white text-xs font-bold rounded-lg cursor-pointer flex items-center gap-1.5">
+                        <Upload className="w-3.5 h-3.5" /> 上傳 Excel 名錄
+                        <input
+                          type="file"
+                          accept=".xlsx,.xls,.csv"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const f = e.target.files?.[0];
+                            if (!f) return;
+                            try {
+                              await loadExternalScript('https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js');
+                              const XLSX = window.XLSX;
+                              const buf = await f.arrayBuffer();
+                              const wb = XLSX.read(buf, { type: 'array' });
+                              const ws = wb.Sheets[wb.SheetNames[0]];
+                              const rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+                              const parsed = rows
+                                .map((r) => {
+                                  const vals = Object.values(r);
+                                  const city = String(r['縣市'] ?? r['city'] ?? vals[0] ?? '').trim();
+                                  const name = String(r['學校全名'] ?? r['學校名稱'] ?? r['學校'] ?? r['name'] ?? vals[1] ?? '').trim();
+                                  const shortName = String(r['學校簡稱'] ?? r['簡稱'] ?? r['shortName'] ?? vals[2] ?? name).trim();
+                                  return { city, name, shortName: shortName || name };
+                                })
+                                .filter((item) => item.city && item.name);
+
+                              if (parsed.length === 0) {
+                                showToast('Excel 內找不到有效資料，請確認欄位為：縣市、學校全名、學校簡稱', 'error');
+                                e.target.value = '';
+                                return;
+                              }
+
+                              let addedCount = 0;
+                              setSchools((prev) => {
+                                const existingSet = new Set(prev.map((s) => `${s.city}__${s.name}`));
+                                const next = [...prev];
+                                parsed.forEach((item) => {
+                                  const key = `${item.city}__${item.name}`;
+                                  if (!existingSet.has(key)) {
+                                    existingSet.add(key);
+                                    next.push(item);
+                                    addedCount++;
+                                  }
+                                });
+                                return next;
+                              });
+
+                              showToast(`已成功匯入 ${addedCount} 筆新學校（檔案共讀取 ${parsed.length} 筆）！`);
+                            } catch (err) {
+                              console.error(err);
+                              showToast('Excel 解析失敗，請確認檔案格式為 .xlsx / .xls / .csv', 'error');
+                            }
+                            e.target.value = '';
+                          }}
+                        />
+                      </label>
                     </div>
                     <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full text-sm text-left">
