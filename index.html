@@ -572,7 +572,7 @@
       const [toast, setToast] = useState(null);
 
       // GAS 雲端資料庫同步設定
-      const [gasUrl, setGasUrl] = useState(() => localStorage.getItem('nptu_comp_gas_url') || '');
+      const [gasUrl, setGasUrl] = useState(() => localStorage.getItem('nptu_comp_gas_url') || 'https://script.google.com/macros/s/AKfycbw0PFJB7j1Ih5azHCtVbNOwMo-O9FzbP1XOjlGo2gIMpqqpo18azNzd9hVkNrhEBByeCA/exec');
       const [syncStatus, setSyncStatus] = useState('idle');
       const [lastSyncedAt, setLastSyncedAt] = useState('');
       const autoSaveReadyRef = useRef(false);
