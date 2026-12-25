@@ -139,6 +139,16 @@
       { name: '連江縣', region: '離島', weight: 42 },
     ];
 
+    // 政府機關標準縣市下拉選單順序（由北到南、先西後東、最後離島）
+    // 僅供前台與後台選單顯示，不影響「轉入正式競賽資料」的屏東優先距離排序
+    const CITY_DROPDOWN_ORDER = [
+      '基隆市', '臺北市', '新北市', '桃園市', '新竹市', '新竹縣', '苗栗縣',
+      '臺中市', '彰化縣', '南投縣', '雲林縣',
+      '嘉義市', '嘉義縣', '臺南市', '高雄市', '屏東縣',
+      '宜蘭縣', '花蓮縣', '臺東縣',
+      '澎湖縣', '金門縣', '連江縣',
+    ];
+
     const getCityWeight = (cityName) => {
       const found = CITY_REGION_ORDER.find(c => c.name === cityName || c.name.replace('臺', '台') === (cityName || '').replace('臺', '台'));
       return found ? found.weight : 99;
@@ -379,7 +389,7 @@
     };
 
     function SchoolPicker({ city, school, schools, disabled = false, onCityChange, onSchoolChange }) {
-      const cities = [...new Set(CITY_REGION_ORDER.map(c => c.name))];
+      const cities = CITY_DROPDOWN_ORDER;
       const filteredSchools = schools.filter(s => !city || s.city === city);
       const [manualMode, setManualMode] = useState(false);
 
@@ -540,6 +550,8 @@
       const [regLoginPassword, setRegLoginPassword] = useState('');
       const [showForgotEmail, setShowForgotEmail] = useState(false);
       const [forgotEmailPhone, setForgotEmailPhone] = useState('');
+      const [regSuccessModal, setRegSuccessModal] = useState(null);
+      const [deleteConfirmTeam, setDeleteConfirmTeam] = useState(null);
 
       const [mailMode, setMailMode] = useState('active');
       const [mailTemplateKey, setMailTemplateKey] = useState('poster_reminder');
@@ -1165,6 +1177,53 @@
             </div>
           )}
 
+          {/* 後台刪除報名資料二次確認視窗（取代會被 iframe 封鎖的 window.confirm） */}
+          {deleteConfirmTeam && (
+            <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-200 pb-3">
+                  <h3 className="text-base font-bold text-rose-600 flex items-center gap-2">
+                    <AlertCircle className="w-5 h-5" /> 確認刪除報名資料
+                  </h3>
+                  <button type="button" onClick={() => setDeleteConfirmTeam(null)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-500">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="text-sm text-slate-700 space-y-1.5">
+                  <p>確定要刪除這筆報名資料嗎？刪除後<strong>無法復原</strong>，並將同步更新雲端資料庫。</p>
+                  <div className="p-3 rounded-xl bg-rose-50/70 border border-rose-200 text-xs space-y-1 mt-2">
+                    <div>隊伍編號：<span className="font-mono font-bold text-rose-700">{deleteConfirmTeam.teamNo}</span></div>
+                    <div>代表帳號：<span className="font-mono">{deleteConfirmTeam.email}</span></div>
+                    <div>參賽組員：<span>{deleteConfirmTeam.members.map(m => m.name).join('、')}</span></div>
+                  </div>
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmTeam(null)}
+                    className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const target = deleteConfirmTeam;
+                      setDeleteConfirmTeam(null);
+                      const nextTeams = teams.filter(x => x.id !== target.id);
+                      setTeams(nextTeams);
+                      await saveToGas({ teams: nextTeams }, gasUrl, true);
+                      showToast(`已刪除隊伍 ${target.teamNo} 並同步至雲端`);
+                    }}
+                    className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold rounded-lg flex items-center gap-1"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> 確認刪除
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* 後台海報上傳歷程彈跳視窗 */}
           {historyModalTeam && (
             <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1302,6 +1361,29 @@
                     if (!/^09\d{8}$/.test(regForm.phone)) { showToast('請輸入正確的 10 碼手機號碼（例如 0912345678）', 'error'); return; }
                     if (regForm.members.some(m => !m.name.trim() || !m.school.trim())) { showToast('請完整填寫所有組員的校名與姓名', 'error'); return; }
 
+                    // 檢查指導老師必填（至少 1 位，且姓名、E-mail、縣市與校名皆必填）
+                    if (!regForm.teachers || regForm.teachers.length === 0) {
+                      showToast('請至少填寫 1 位指導老師', 'error');
+                      return;
+                    }
+                    for (let i = 0; i < regForm.teachers.length; i++) {
+                      const tc = regForm.teachers[i];
+                      const tcCity = regForm.teacherSameSchool ? regForm.members[0]?.city : tc.city;
+                      const tcSchool = regForm.teacherSameSchool ? regForm.members[0]?.school : tc.school;
+                      if (!String(tcCity || '').trim() || !String(tcSchool || '').trim()) {
+                        showToast(`請選擇或輸入指導老師 ${i + 1} 的縣市與學校名稱`, 'error');
+                        return;
+                      }
+                      if (!String(tc.name || '').trim()) {
+                        showToast(`請填寫指導老師 ${i + 1} 的姓名`, 'error');
+                        return;
+                      }
+                      if (!String(tc.email || '').trim()) {
+                        showToast(`請填寫指導老師 ${i + 1} 的 E-mail`, 'error');
+                        return;
+                      }
+                    }
+
                     // 禁止重複 E-mail 報名
                     const dup = teams.find(t => String(t.email || '').trim().toLowerCase() === normalizedEmail && t.id !== editingTeamId);
                     if (dup) {
@@ -1314,12 +1396,13 @@
                       const updated = {
                         ...orig,
                         domainCode: regForm.domainCode, email: regForm.email.trim(), password: regForm.password, phone: regForm.phone,
-                        sameSchool: regForm.sameSchool, members: regForm.members, teachers: regForm.teachers.filter(tc => tc.name.trim()),
+                        sameSchool: regForm.sameSchool, members: regForm.members, teachers: regForm.teachers.map(tc => regForm.teacherSameSchool ? { ...tc, city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '' } : tc),
                       };
                       const res = await upsertTeamToGas(updated, false);
                       if (!res.ok) { showToast(res.message, 'error'); return; }
                       setTeams(prev => prev.map(t => t.id === editingTeamId ? res.team : t));
                       showToast('報名資料已更新並同步至雲端！');
+                      setRegSuccessModal({ isEdit: true, teamNo: res.team.teamNo, email: res.team.email });
                       setEditingTeamId(null);
                       return;
                     }
@@ -1327,7 +1410,7 @@
                     const newTeam = {
                       id: 'team-' + Date.now(), teamNo: newTeamNo, officialGroupNo: '', domainCode: regForm.domainCode,
                       email: regForm.email.trim(), password: regForm.password, phone: regForm.phone, sameSchool: regForm.sameSchool,
-                      members: regForm.members, teachers: regForm.teachers.filter(t => t.name.trim()),
+                      members: regForm.members, teachers: regForm.teachers.map(tc => regForm.teacherSameSchool ? { ...tc, city: regForm.members[0]?.city || '', school: regForm.members[0]?.school || '' } : tc),
                       topic: '', posterFile: null, posterHistory: [], posterStatus: '未繳交', qualification: '正常',
                       attendance: { submitted: false, attending: true, meat: 0, veg: 0 },
                     };
@@ -1337,6 +1420,7 @@
                     logEmail('報名確認信', regForm.email, newTeam.teachers.map(t => t.email).filter(Boolean).join(', '), `【全國高中職專題競賽】報名成功通知（隊伍編號：${res.team.teamNo}）`, `帳號：${regForm.email} / 密碼：${regForm.password}`);
                     setCurrentUser(res.team.id);
                     showToast(`報名成功！您的隊伍編號為 ${res.team.teamNo}，已自動寄發確認信。`);
+                    setRegSuccessModal({ isEdit: false, teamNo: res.team.teamNo, email: res.team.email });
                   }}
                   className="space-y-6"
                 >
@@ -1429,10 +1513,10 @@
                           </div>
                         )}
                         <div className={regForm.teacherSameSchool ? 'lg:col-span-4' : 'lg:col-span-2'}>
-                          <input type="text" value={tc.name} onChange={(e) => { const next = [...regForm.teachers]; next[idx].name = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                          <input type="text" required value={tc.name} onChange={(e) => { const next = [...regForm.teachers]; next[idx].name = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師姓名" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
                         </div>
                         <div className={regForm.teacherSameSchool ? 'lg:col-span-6' : 'lg:col-span-3'}>
-                          <input type="email" value={tc.email} onChange={(e) => { const next = [...regForm.teachers]; next[idx].email = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
+                          <input type="email" required value={tc.email} onChange={(e) => { const next = [...regForm.teachers]; next[idx].email = e.target.value; setRegForm({ ...regForm, teachers: next }); }} placeholder="老師 E-mail" className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white" />
                         </div>
                         <div className="lg:col-span-1 flex justify-end">
                           {idx > 0 && <button type="button" onClick={() => setRegForm({ ...regForm, teachers: regForm.teachers.filter((_, i) => i !== idx) })} className="p-2 text-red-500 hover:bg-red-50 rounded-lg"><Trash2 className="w-4 h-4" /></button>}
@@ -1936,7 +2020,7 @@
                 {adminSubTab === 'schools' && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap gap-2 p-4 rounded-xl bg-slate-50 border border-slate-200">
-                      <select value={newSchoolCity} onChange={(e) => setNewSchoolCity(e.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">{CITY_REGION_ORDER.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}</select>
+                      <select value={newSchoolCity} onChange={(e) => setNewSchoolCity(e.target.value)} className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">{CITY_DROPDOWN_ORDER.map(c => <option key={c} value={c}>{c}</option>)}</select>
                       <input value={newSchoolName} onChange={(e) => setNewSchoolName(e.target.value)} placeholder="學校全名" className="flex-1 min-w-[180px] px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
                       <input value={newSchoolShort} onChange={(e) => setNewSchoolShort(e.target.value)} placeholder="學校簡稱" className="w-32 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white" />
                       <button onClick={() => { if (!newSchoolName.trim()) return; setSchools(prev => [...prev, { city: newSchoolCity, name: newSchoolName.trim(), shortName: newSchoolShort.trim() || newSchoolName.trim() }]); setNewSchoolName(''); setNewSchoolShort(''); showToast('已新增學校至名錄'); }} className="px-4 py-2 bg-[#513DB8] text-white text-xs font-bold rounded-lg">新增學校</button>
@@ -2023,11 +2107,31 @@
                       <button onClick={handleExportAllData} className="px-4 py-2 bg-[#1BB3C9] hover:bg-[#179EB2] text-white text-xs font-bold rounded-lg flex items-center gap-1.5"><FileSpreadsheet className="w-4 h-4" /> 匯出報名總資料 (Excel)</button>
                     </div>
                     <div className="overflow-x-auto border border-slate-200 rounded-xl">
-                      <table className="w-full text-xs text-left min-w-[960px]">
-                        <thead className="bg-slate-50 border-b"><tr><th className="p-2.5">帳號</th><th className="p-2.5">密碼</th><th className="p-2.5">領域</th><th className="p-2.5">組別</th><th className="p-2.5">縣市</th><th className="p-2.5">學校全名</th><th className="p-2.5">簡稱</th><th className="p-2.5">組員</th><th className="p-2.5">指導老師</th><th className="p-2.5">手機</th></tr></thead>
+                      <table className="w-full text-xs text-left min-w-[1020px]">
+                        <thead className="bg-slate-50 border-b"><tr><th className="p-2.5">帳號</th><th className="p-2.5">密碼</th><th className="p-2.5">領域</th><th className="p-2.5">組別</th><th className="p-2.5">縣市</th><th className="p-2.5">學校全名</th><th className="p-2.5">簡稱</th><th className="p-2.5">組員</th><th className="p-2.5">指導老師</th><th className="p-2.5">手機</th><th className="p-2.5 text-center">操作</th></tr></thead>
                         <tbody className="divide-y divide-slate-100">
                           {teams.map(t => (
-                            <tr key={t.id}><td className="p-2.5 font-mono">{t.email}</td><td className="p-2.5 font-mono text-slate-500">{t.password}</td><td className="p-2.5">({t.domainCode}) {getDomainName(t.domainCode)}</td><td className="p-2.5 font-mono font-bold text-[#0E7F91]">{t.officialGroupNo || t.teamNo}</td><td className="p-2.5">{[...new Set(t.members.map(m => m.city))].join('、')}</td><td className="p-2.5">{[...new Set(t.members.map(m => m.school))].join('、')}</td><td className="p-2.5">{[...new Set(t.members.map(m => getSchoolShort(m.school)))].join('、')}</td><td className="p-2.5">{t.members.map(m => m.name).join('、')}</td><td className="p-2.5">{t.teachers.map(tc => tc.name).join('、')}</td><td className="p-2.5 font-mono">{t.phone}</td></tr>
+                            <tr key={t.id}>
+                              <td className="p-2.5 font-mono">{t.email}</td>
+                              <td className="p-2.5 font-mono text-slate-500">{t.password}</td>
+                              <td className="p-2.5">({t.domainCode}) {getDomainName(t.domainCode)}</td>
+                              <td className="p-2.5 font-mono font-bold text-[#0E7F91]">{t.officialGroupNo || t.teamNo}</td>
+                              <td className="p-2.5">{[...new Set(t.members.map(m => m.city))].join('、')}</td>
+                              <td className="p-2.5">{[...new Set(t.members.map(m => m.school))].join('、')}</td>
+                              <td className="p-2.5">{[...new Set(t.members.map(m => getSchoolShort(m.school)))].join('、')}</td>
+                              <td className="p-2.5">{t.members.map(m => m.name).join('、')}</td>
+                              <td className="p-2.5">{t.teachers.map(tc => tc.name).join('、')}</td>
+                              <td className="p-2.5 font-mono">{t.phone}</td>
+                              <td className="p-2.5 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => setDeleteConfirmTeam(t)}
+                                  className="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" /> 刪除
+                                </button>
+                              </td>
+                            </tr>
                           ))}
                         </tbody>
                       </table>
@@ -2046,7 +2150,9 @@
                     </div>
                     <div className="overflow-x-auto border border-slate-200 rounded-xl">
                       <table className="w-full text-sm text-left">
-                        <thead className="bg-slate-50 border-b text-xs"><tr><th className="p-3">隊伍編號</th><th className="p-3">專題題目</th><th className="p-3">最新海報檔名</th><th className="p-3">更新時間</th><th className="p-3 text-center">上傳歷程</th></tr></thead>
+                        <thead className="bg-slate-50 border-b text-xs">
+                          <tr><th className="p-3">隊伍編號</th><th className="p-3">專題題目</th><th className="p-3">最新海報檔名</th><th className="p-3">更新時間</th><th className="p-3 text-center">歷程</th></tr>
+                        </thead>
                         <tbody className="divide-y divide-slate-100">
                           {teams.map(t => (
                             <tr key={t.id}>
@@ -2055,8 +2161,12 @@
                               <td className="p-3 text-xs">{t.posterFile ? <span className="text-emerald-700 font-bold">{t.posterFile.name}</span> : <span className="text-rose-500 font-bold">未繳交</span>}</td>
                               <td className="p-3 text-xs text-slate-500">{t.posterFile?.uploadedAt || '-'}</td>
                               <td className="p-3 text-center">
-                                <button type="button" onClick={() => setHistoryModalTeam(t)} className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-[#513DB8] border border-indigo-200 rounded-lg text-xs font-bold inline-flex items-center gap-1">
-                                  <History className="w-3 h-3" /> 檢視歷程 ({t.posterHistory?.length || 0})
+                                <button
+                                  type="button"
+                                  onClick={() => setHistoryModalTeam(t)}
+                                  className="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-[#513DB8] border border-indigo-200 rounded-lg text-xs font-bold inline-flex items-center gap-1"
+                                >
+                                  <History className="w-3.5 h-3.5" /> 查看歷程
                                 </button>
                               </td>
                             </tr>
