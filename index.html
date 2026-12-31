@@ -9432,6 +9432,81 @@ if (document.readyState === 'loading') {
                             <RichEmailEditor value={mailBody} onChange={setMailBody} />
                           </div>
 
+                          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-bold text-[#3D2E8C] flex items-center gap-1.5">
+                                <Paperclip className="w-3.5 h-3.5 text-[#1BB3C9]" /> 郵件附件（支援多檔上傳，發送時一併夾帶）
+                              </span>
+                              <div className="flex items-center gap-2">
+                                <label className="px-3 py-1 bg-cyan-50 hover:bg-cyan-100 text-[#0E7F91] border border-cyan-200 rounded-lg text-xs font-bold cursor-pointer inline-flex items-center gap-1">
+                                  <Upload className="w-3.5 h-3.5" /> 新增附件
+                                  <input
+                                    type="file"
+                                    multiple
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const files = Array.from(e.target.files || []);
+                                      if (files.length === 0) return;
+                                      const totalSizeMB = files.reduce((s, f) => s + f.size, 0) / 1024 / 1024;
+                                      if (totalSizeMB > 18) {
+                                        showToast('單次附件總大小建議小於 18MB，以免超過 GAS 請求限制', 'error');
+                                      }
+                                      try {
+                                        const converted = await Promise.all(files.map(async (f) => ({
+                                          name: f.name,
+                                          mimeType: f.type || 'application/octet-stream',
+                                          size: f.size,
+                                          base64: await fileToBase64(f),
+                                        })));
+                                        setMailAttachments(prev => [...prev, ...converted]);
+                                        showToast(`已加入 ${converted.length} 個附件`);
+                                      } catch (err) {
+                                        console.error(err);
+                                        showToast('讀取附件失敗，請重試', 'error');
+                                      }
+                                      e.target.value = '';
+                                    }}
+                                  />
+                                </label>
+                                {mailAttachments.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setMailAttachments([])}
+                                    className="px-2.5 py-1 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 rounded-lg text-xs font-bold"
+                                  >
+                                    清空附件
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            {mailAttachments.length === 0 ? (
+                              <p className="text-xs text-slate-400">尚未加入任何附件（可夾帶 PDF、Word、Excel、圖片等檔案）。</p>
+                            ) : (
+                              <ul className="space-y-1.5">
+                                {mailAttachments.map((att, idx) => (
+                                  <li key={`${att.name}-${idx}`} className="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs">
+                                    <span className="font-semibold text-slate-700 truncate">
+                                      {att.name}
+                                      {typeof att.size === 'number' && (
+                                        <span className="ml-2 text-slate-400 font-normal">
+                                          ({(att.size / 1024 / 1024).toFixed(2)} MB)
+                                        </span>
+                                      )}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() => setMailAttachments(prev => prev.filter((_, i) => i !== idx))}
+                                      className="p-1 text-rose-500 hover:bg-rose-50 rounded shrink-0"
+                                      title="移除此附件"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
+                          </div>
+
                           <div className="flex flex-wrap gap-2">
                             <button onClick={() => { setMailTemplates(prev => ({ ...prev, [mailTemplateKey]: { subject: mailSubject, body: mailBody, toRole: mailToRole, ccRole: mailCcRole } })); showToast('已儲存為郵件範本'); }} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">儲存為範本</button>
                             <button
